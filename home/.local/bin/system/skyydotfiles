@@ -54,7 +54,7 @@ done
 for tool in rsync perl git; do command -v "$tool" >/dev/null || die "$tool is not installed"; done
 
 # --- CONFIG -------------------------------------------------------------------
-declare -a INCLUDES=() INCLUDE_DESC=() INCLUDE_SEC=() INCLUDE_IF=() INCLUDE_IF_DESC=() INCLUDE_IF_SEC=() EXCLUDES=() REDACT=()
+declare -a INCLUDES=() INCLUDE_DESC=() INCLUDE_SEC=() INCLUDE_IF=() INCLUDE_IF_DESC=() INCLUDE_IF_SEC=() EXCLUDES=() REDACT=() KEEP_LOCAL=()
 declare -a SECTIONS=() USE_SEC=() USE_PART=() USE_WHAT=() USE_NEEDS=()
 declare -A OPT=([remote]="" [branch]="master" [skip_stock]="yes" [links]="safe" [max_size]="5M" [packages]="yes") SEEN_SECTION=()
 SECTION_RE='^# --- (.*[^ -])[ -]*$'
@@ -86,6 +86,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
                     USE_SEC+=("$section"); USE_PART+=("$(trim "$part")"); USE_WHAT+=("$(trim "$what")"); USE_NEEDS+=("$(trim "$needs")") ;;
         exclude)    EXCLUDES+=("$rest") ;;
         redact)     REDACT+=("$rest") ;;
+        keep-local) KEEP_LOCAL+=("$rest") ;;
         set)        read -r k v <<<"$rest"; OPT[$k]="$v" ;;
         *)          warn "dotfiles.conf:$lineno: unknown directive '$key' (ignored)" ;;
     esac
@@ -166,6 +167,17 @@ if [[ "${OPT[skip_stock]}" == yes && -d "$STAGE/home/.config" && -d "$FUCK_OMARC
     done < <(find "$STAGE/home/.config" -type f -print0)
 fi
 
+# --- KEEP LOCAL ---------------------------------------------------------------
+# Lines matching a `keep-local` regex are left out of the copies: they stay on this computer.
+kept_local=() KEEP_LOCAL_RE=""
+for re in "${KEEP_LOCAL[@]}"; do KEEP_LOCAL_RE+="${KEEP_LOCAL_RE:+|}(?:$re)"; done
+if [[ -n "$KEEP_LOCAL_RE" ]]; then
+    while IFS= read -r -d '' f; do
+        KEEP_LOCAL_RE="$KEEP_LOCAL_RE" perl -ni -e 'BEGIN { $re = qr/$ENV{KEEP_LOCAL_RE}/ } print unless /$re/' "$f"
+        kept_local+=("${f#"$STAGE"/}")
+    done < <(grep -rlIZP -- "$KEEP_LOCAL_RE" "$STAGE" || true)
+fi
+
 # --- SECRETS ------------------------------------------------------------------
 redacted_files=()
 note_redacted() { redacted_files+=("${1#"$STAGE"/}"); }
@@ -231,6 +243,7 @@ if (( DRY )); then
         fi
     done
     (( ${#redacted_files[@]} )) && info "Secrets would be redacted in: ${redacted_files[*]}"
+    (( ${#kept_local[@]} )) && info "Lines kept local (left out) in: ${kept_local[*]}"
     (( ${#MISSING[@]} )) && warn "Not found (skipped): ${MISSING[*]}"
     info "README.md would be regenerated"
     exit 0
@@ -414,6 +427,7 @@ fi
 ok "Synced into $DOTFILES_DIR"
 (( stock_skipped )) && info "$stock_skipped file(s) skipped because they match fuck-omarchy's defaults"
 (( ${#redacted_files[@]} )) && info "Secrets redacted in: ${redacted_files[*]}"
+(( ${#kept_local[@]} )) && info "Lines kept local (left out) in: ${kept_local[*]}"
 (( ${#MISSING[@]} )) && warn "Not found (skipped): ${MISSING[*]}"
 (( ${#skipped_uses[@]} )) && warn "Left out of README.md: $(printf '%s, ' "${skipped_uses[@]}" | sed 's/, $//')"
 
@@ -452,6 +466,14 @@ if [[ -n "$leaks" ]]; then
     die "Refusing to push, these still look like secrets:
 $leaks
 Add an 'exclude' or 'redact' line to dotfiles.conf and run again."
+fi
+if [[ -n "$KEEP_LOCAL_RE" ]]; then
+    local_leaks="$(git ls-files -z -- home root | xargs -0 -r grep -lIP -- "$KEEP_LOCAL_RE" 2>/dev/null || true)"
+    if [[ -n "$local_leaks" ]]; then
+        git reset -q
+        die "Refusing to push, these still have lines that must stay local (keep-local):
+$local_leaks"
+    fi
 fi
 
 if git diff --cached --quiet; then
