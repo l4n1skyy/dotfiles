@@ -41,6 +41,9 @@ DATA	skyydb restart | stop | sync | import FILE	Manage Datasette, sync vocab, im
 FILES	cdd  (terminal)	Fuzzy-jump to a directory in ~ or /mnt/shared
 FILES	SPACE + cd / cD  (nvim)	Same jump from Neovim, global / local
 FILES	skyypomoru  /  SUPER ALT + P	Open pomoru on workspace 7 (the bar shows its timer next to the clock)
+NVIM	SPACE + mA, then ciw new-word Esc Esc	Replace every copy of the word under the cursor (multicursor)
+NVIM	CTRL + N  /  SPACE + ms	Add a cursor at the next match / skip one; Esc = back to one cursor
+NVIM	Learn > Neovim, search "multicursor"	Every multicursor key (config: ~/.config/nvim/lua/plugins/multicursor.lua)
 LIST
 }
 

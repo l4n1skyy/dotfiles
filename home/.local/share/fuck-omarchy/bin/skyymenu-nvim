@@ -29,6 +29,9 @@ generate() {
   raw=$(mktemp)
 
   cat >"$lua_file" <<LUA
+-- Headless nvim never gets a UI, so lazy.nvim never fires VeryLazy; without
+-- this, LazyVim's core keymaps, config/keymaps.lua and VeryLazy plugins are missing.
+vim.api.nvim_exec_autocmds("User", { pattern = "VeryLazy" })
 vim.defer_fn(function()
   local out = {}
   local leader = vim.g.mapleader or " "
@@ -39,6 +42,13 @@ vim.defer_fn(function()
       if d ~= "" and not d:match("^:help ") and not d:match("^vim%.") then
         out[#out + 1] = label .. "\t" .. m.lhs:gsub("^" .. vim.pesc(leader), "<leader>") .. "\t" .. d
       end
+    end
+  end
+  -- Keys that only exist in a special state (e.g. multicursor's layer while
+  -- several cursors are active), documented by the config as {mode, lhs, desc}.
+  for _, k in ipairs(vim.g.skyy_keymap_docs or {}) do
+    if names[k.mode] then
+      out[#out + 1] = names[k.mode] .. "\t" .. k.lhs .. "\t" .. k.desc
     end
   end
   table.sort(out)
