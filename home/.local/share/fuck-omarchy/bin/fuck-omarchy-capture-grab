@@ -1,0 +1,29 @@
+#!/bin/bash
+
+# fuck-omarchy:summary=Capture a screen region on whole physical pixels
+# fuck-omarchy:args=<"X,Y WxH"> <file|->
+# fuck-omarchy:hidden=true
+
+# grim -g for the screenshot and OCR tools, without the blur. At a fractional
+# scale (1.25, 1.5, ...) a selection's logical edges usually fall between
+# physical pixels (x = 101 at 1.5 is pixel 151.5), and grim then resamples the
+# whole region: soft text with grey fringes. So take the screen as it is,
+# every physical pixel, and cut the selection out on whole-pixel edges.
+# Whole-number scales can't land between pixels: plain grim -g there.
+
+SELECTION=$1
+OUT=${2:--}
+
+CROP=$(hyprctl monitors -j | jq -r --arg sel "$SELECTION" '
+  if ([.[].scale] | map(. == floor) | all) then empty else
+    ($sel | capture("^(?<x>-?[0-9]+),(?<y>-?[0-9]+) (?<w>[0-9]+)x(?<h>[0-9]+)$") | map_values(tonumber)) as $r
+    | (map(.scale) | max) as $s | (map(.x) | min) as $mx | (map(.y) | min) as $my
+    | ((($r.x - $mx) * $s) | round) as $X | ((($r.y - $my) * $s) | round) as $Y
+    | "\(((($r.x + $r.w - $mx) * $s) | round) - $X)x\(((($r.y + $r.h - $my) * $s) | round) - $Y)+\($X)+\($Y)"
+  end')
+
+if [[ -z $CROP ]]; then
+  grim -g "$SELECTION" "$OUT"
+else
+  grim -t ppm - | magick ppm:- -crop "$CROP" +repage "png:$OUT"
+fi
