@@ -19,7 +19,7 @@ Item {
   property string passwordText: ""
   property bool syncingPasswordText: false
 
-  readonly property string hintText: "whatchu lookin at go away"
+  readonly property string hintText: ""
 
   // The theme's boot/login/lock look: pictures + look.conf colours, staged by
   // skyyapptheme on every theme switch (from the theme's boot/ folder, or
