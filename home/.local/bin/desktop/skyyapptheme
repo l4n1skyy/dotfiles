@@ -1,0 +1,207 @@
+#!/bin/bash
+# skyyapptheme: per-theme looks for what the fuck-omarchy theme doesn't reach
+# (Vesktop, Beeper, Pear Desktop, Obsidian, skyydb, and the boot/login/lock
+# screens). Run by the theme-set hook
+# (~/.config/fuck-omarchy/hooks/theme-set.d/skyy-app-themes) on every theme switch.
+#
+# A theme can ship any of these in ~/.config/fuck-omarchy/themes/<theme>/apps/:
+#   vesktop.css   added to Vesktop's QuickCSS (between skyytheme markers)
+#   beeper.css    added to Beeper's custom.css (between skyytheme markers)
+#   pear.css      the whole Pear theme, copied to themes/skyytheme.css
+#   obsidian.css  the vault snippet skyytheme.css (Obsidian's own theme stays;
+#                 its --skyy-dash-* colours also colour the dataviewjs views)
+#   skyydb.json   colours for skyydb, copied to ~/.config/skyydb/palette.json
+#                 (none = skyydb's own Mocha); skyydb-logo.png its top-bar logo
+#   gnome-accent  GTK/libadwaita accent colour name (blue, red, ...)
+# GTK apps get ~/.config/gtk-{4,3}.0/gtk.css from the theme's gtk.css / gtk3.css,
+# which the fork's template step makes from colors.toml for every theme
+# (templates in ~/.config/fuck-omarchy/themed/).
+# and a boot/ folder: look.conf + the pictures of the Limine menu, the Plymouth
+# splash, the SDDM login and the lock screen (see skyybootlook).
+# Whatever a theme doesn't ship comes from solitude-custom, the saved everyday
+# look. So only a theme with its own files (blasphemous) changes these; every
+# other theme gets the usual look.
+#
+# When it shows: Vesktop, Obsidian and the lock screen right away, skyydb on a
+# page reload, Beeper on its next start or Ctrl+Shift+Alt+R, Pear on its next
+# start or View > Reload. The boot menu, splash and login need root: a password
+# dialog comes up (only when the boot look really changes), then the UKI is
+# rebuilt in the background, about a minute.
+#
+# skyyapptheme              apply the current theme's looks
+# skyyapptheme boot         only the boot/login/lock part
+# skyyapptheme pear-config  point Pear's config at themes/skyytheme.css (only
+#                           while Pear is closed: it rewrites its config from
+#                           memory). skyyytmusic runs this before it starts Pear.
+
+theme="$HOME/.local/state/fuck-omarchy/current/theme/apps"
+default="$HOME/.config/fuck-omarchy/themes/solitude-custom/apps"
+theme_boot="$HOME/.local/state/fuck-omarchy/current/theme/boot"
+default_boot="$HOME/.config/fuck-omarchy/themes/solitude-custom/boot"
+boot_stage="$HOME/.local/state/skyyapptheme/boot"   # the lock screen reads this
+boot_helper=/usr/local/bin/skyybootlook
+skyydb_palette="$HOME/.config/skyydb/palette.json"
+pear_dir="$HOME/.config/YouTube Music"
+pear_theme="$pear_dir/themes/skyytheme.css"
+start="/* skyytheme:start (skyyapptheme writes this block on theme switch, don't edit) */"
+end="/* skyytheme:end */"
+
+# The current theme's file for an app, else the everyday one.
+pick() {
+  if [[ -f $theme/$1 ]]; then echo "$theme/$1"
+  elif [[ -f $default/$1 ]]; then echo "$default/$1"
+  fi
+}
+
+# Writes in place (no mv): Vencord watches quickCss.css itself, and a replaced
+# file would lose that watch.
+write_in_place() {
+  local file=$1 tmp
+  tmp=$(mktemp)
+  cat >"$tmp"
+  cmp -s "$tmp" "$file" || cat "$tmp" >"$file"
+  rm -f "$tmp"
+}
+
+# Replaces the skyytheme block at the end of a CSS file with $2's contents.
+put_block() {
+  local file=$1 src=$2
+  [[ -f $file ]] || return 0
+  {
+    awk -v s="$start" -v e="$end" '
+      $0 == s { skip = 1; next }
+      $0 == e { skip = 0; next }
+      !skip { lines[++n] = $0 }
+      END {
+        while (n > 0 && lines[n] == "") n--   # no blank lines piling up at the end
+        for (i = 1; i <= n; i++) print lines[i]
+      }' "$file"
+    if [[ -n $src ]]; then
+      printf '\n%s\n' "$start"
+      cat "$src"
+      printf '%s\n' "$end"
+    fi
+  } | write_in_place "$file"
+}
+
+pear_running() { pgrep -x youtube-music >/dev/null; }
+
+# Boot, login and lock look. The lock screen reads the staged copy directly;
+# the root-owned screens get it through skyybootlook, which records what it put
+# on (/var/lib/skyybootlook/applied), so the password dialog only comes up when
+# something really changes.
+boot() {
+  local src sum
+  if [[ -f $theme_boot/look.conf ]]; then src=$theme_boot
+  elif [[ -f $default_boot/look.conf ]]; then src=$default_boot
+  else return 0
+  fi
+  mkdir -p "$boot_stage"
+  rm -f "$boot_stage"/*.png "$boot_stage"/look.conf
+  cp "$src"/look.conf "$src"/*.png "$boot_stage"/
+
+  [[ -x $boot_helper ]] || return 0
+  sum=$(cd "$boot_stage" && sha256sum look.conf bullet.png entry.png entry-failed.png flower-left.png \
+    flower-right.png lock.png lock-failed.png logo.png progress_bar.png progress_box.png limine.png 2>/dev/null \
+    | sha256sum | cut -d' ' -f1)
+  [[ -f /var/lib/skyybootlook/applied && $(</var/lib/skyybootlook/applied) == "$sum" ]] && return 0
+
+  # In the background: the theme switch shouldn't wait for a password or the UKI.
+  # The wait lets the shell finish restarting first (another theme-set hook
+  # restarts it), as the shell is the password dialog.
+  setsid -f bash -c '
+    sleep 8
+    if out=$(pkexec "$1" "$2" 2>&1); then
+      sed "/^\//,\$d" /boot/limine.conf >"$HOME/.config/limine/header.conf"  # the copy kept with the dotfiles
+      notify-send -a "Theme" "Boot look updated" "Boot menu, splash and login match the theme now."
+    else
+      notify-send -a "Theme" -u critical "Boot look not updated" "$(tail -n 3 <<<"$out")"
+    fi' _ "$boot_helper" "$boot_stage" >/dev/null 2>&1
+}
+
+pear_config() {
+  local config="$pear_dir/config.json" tmp
+  [[ -f $config ]] || return 0
+  pear_running && return 0
+  jq -e --arg t "$pear_theme" '.options.themes == [$t]' "$config" >/dev/null && return 0
+  tmp=$(mktemp)
+  jq --arg t "$pear_theme" '.options.themes = [$t]' "$config" >"$tmp" && cat "$tmp" >"$config"
+  rm -f "$tmp"
+}
+
+apply() {
+  local src vault accent
+
+  # Vesktop
+  put_block "$HOME/.config/vesktop/settings/quickCss.css" "$(pick vesktop.css)"
+
+  # Beeper (sync-beeper-theme fills in the palette at the top; this is the rest)
+  put_block "$HOME/.config/BeeperTexts/custom.css" "$(pick beeper.css)"
+
+  # Pear Desktop
+  src=$(pick pear.css)
+  if [[ -n $src && -d $pear_dir/themes ]]; then
+    write_in_place "$pear_theme" <"$src"
+    pear_config
+  fi
+
+  # GTK apps: gtk.css / gtk3.css made from colors.toml by the fork's template
+  # step (~/.config/fuck-omarchy/themed/gtk*.css.tpl), or shipped by the theme
+  local current="$HOME/.local/state/fuck-omarchy/current/theme"
+  if [[ -f $current/gtk.css ]]; then
+    mkdir -p "$HOME/.config/gtk-4.0"
+    write_in_place "$HOME/.config/gtk-4.0/gtk.css" <"$current/gtk.css"
+  fi
+  if [[ -f $current/gtk3.css ]]; then
+    mkdir -p "$HOME/.config/gtk-3.0"
+    write_in_place "$HOME/.config/gtk-3.0/gtk.css" <"$current/gtk3.css"
+  fi
+
+  # GTK/libadwaita apps (Nautilus...): the accent colour, one of GNOME's names
+  src=$(pick gnome-accent)
+  if [[ -n $src && -n ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
+    accent=$(<"$src")
+    [[ $accent =~ ^(blue|teal|green|yellow|orange|red|pink|purple|slate)$ ]] &&
+      gsettings set org.gnome.desktop.interface accent-color "$accent"
+  fi
+
+  # skyydb: palette file (and logo), or none for its own Mocha and logo
+  src=$(pick skyydb.json)
+  if [[ -n $src ]]; then
+    mkdir -p "${skyydb_palette%/*}"
+    write_in_place "$skyydb_palette" <"$src"
+  else
+    rm -f "$skyydb_palette"
+  fi
+  src=$(pick skyydb-logo.png)
+  if [[ -n $src ]]; then
+    mkdir -p "${skyydb_palette%/*}"
+    cp "$src" "${skyydb_palette%/*}/logo.png"
+  else
+    rm -f "${skyydb_palette%/*}/logo.png"
+  fi
+
+  # Obsidian: a snippet in every vault, switched on in appearance.json
+  src=$(pick obsidian.css)
+  jq -r '.vaults | values[].path' "$HOME/.config/obsidian/obsidian.json" 2>/dev/null | while read -r vault; do
+    [[ -d $vault/.obsidian ]] || continue
+    mkdir -p "$vault/.obsidian/snippets"
+    if [[ -n $src ]]; then
+      write_in_place "$vault/.obsidian/snippets/skyytheme.css" <"$src"
+    else
+      : | write_in_place "$vault/.obsidian/snippets/skyytheme.css"
+    fi
+    appearance="$vault/.obsidian/appearance.json"
+    [[ -f $appearance ]] || echo '{}' >"$appearance"
+    if ! jq -e '(.enabledCssSnippets // []) | index("skyytheme")' "$appearance" >/dev/null; then
+      jq '.enabledCssSnippets = ((.enabledCssSnippets // []) + ["skyytheme"])' "$appearance" | write_in_place "$appearance"
+    fi
+  done
+}
+
+case ${1:-} in
+  pear-config) pear_config ;;
+  boot) boot ;;
+  "") apply; boot ;;
+  *) echo "usage: skyyapptheme [boot|pear-config]" >&2; exit 1 ;;
+esac

@@ -445,6 +445,12 @@ step config "Config files" "merge_pacnew" "list_pacnew"
 
 has spicetify && has spotify && step spicetify "Spicetify" "spicetify_apply" "check_spicetify"
 
+# Hyprland plugins my themes load (built from source: no hyprpm here), rebuilt
+# for a new Hyprland so a theme's extra frame rings keep loading
+[[ -x $HOME/.local/bin/hypr/skyyhyprplugins ]] && step hyprplugins "Hyprland plugins" \
+  '$HOME/.local/bin/hypr/skyyhyprplugins && hyprctl reload >/dev/null' \
+  '$HOME/.local/bin/hypr/skyyhyprplugins --check'
+
 has flatpak && step flatpak "Flatpak" \
   "flatpak update -y && flatpak uninstall --unused -y" \
   "flatpak remote-ls --updates" \

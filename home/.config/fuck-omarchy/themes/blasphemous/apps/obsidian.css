@@ -1,0 +1,67 @@
+/* Blasphemous colours for the Catppuccin theme: its --ctp-* palette swapped for warm black,
+ * parchment text, blood red and gold. Only on while the fuck-omarchy theme is "blasphemous". */
+body.theme-dark.theme-dark {
+  --ctp-rosewater: 232, 220, 195;
+  --ctp-flamingo: 217, 160, 138;
+  --ctp-pink: 192, 122, 154;
+  --ctp-mauve: 184, 106, 140;
+  --ctp-red: 224, 82, 90;
+  --ctp-maroon: 196, 54, 63;
+  --ctp-peach: 216, 138, 82;
+  --ctp-yellow: 227, 194, 126;
+  --ctp-green: 169, 184, 120;
+  --ctp-teal: 147, 189, 176;
+  --ctp-sky: 132, 170, 181;
+  --ctp-sapphire: 111, 156, 171;
+  --ctp-blue: 132, 170, 181;
+  --ctp-lavender: 201, 164, 92;
+  --ctp-text: 216, 200, 170;
+  --ctp-subtext1: 194, 177, 149;
+  --ctp-subtext0: 168, 151, 126;
+  --ctp-overlay2: 143, 126, 107;
+  --ctp-overlay1: 125, 107, 92;
+  --ctp-overlay0: 106, 90, 77;
+  --ctp-surface2: 74, 60, 52;
+  --ctp-surface1: 59, 47, 41;
+  --ctp-surface0: 42, 33, 29;
+  --ctp-base: 20, 17, 15;
+  --ctp-mantle: 15, 12, 11;
+  --ctp-crust: 10, 8, 7;
+  --hex-rosewater: #e8dcc3;
+  --hex-flamingo: #d9a08a;
+  --hex-pink: #c07a9a;
+  --hex-mauve: #b86a8c;
+  --hex-red: #e0525a;
+  --hex-maroon: #c4363f;
+  --hex-peach: #d88a52;
+  --hex-yellow: #e3c27e;
+  --hex-green: #a9b878;
+  --hex-teal: #93bdb0;
+  --hex-sky: #84aab5;
+  --hex-sapphire: #6f9cab;
+  --hex-blue: #84aab5;
+  --hex-lavender: #c9a45c;
+  --ctp-accent: 214, 80, 90; /* #d6505a, blood red, light enough for links */
+}
+
+/* The dataviewjs views (Today, This Week, Index, Favourites, Todoist) read these;
+   without them they keep their own purple. */
+body {
+  --skyy-dash-border: #c4363f;
+  --skyy-dash-title: #c9a45c;
+  --skyy-dash-date: #84aab5;
+  --skyy-dash-muted: #7d6b5c;
+  --skyy-dash-event: #c4363f;
+  --skyy-dash-soft: #d8c8aa;
+  --skyy-dash-time: #a8977e;
+  --skyy-dash-pill: #a8977e;
+  --skyy-dash-button: #e3c27e;
+  --skyy-dash-hover: #f2e8d2;
+  --skyy-dash-text: #d8c8aa;
+  --skyy-dash-todo-today: #a9b878;
+  --skyy-dash-todo-tasks: #93bdb0;
+  --skyy-dash-todo-uni: #d88a52;
+  --skyy-dash-todo-42kl: #c07a9a;
+  --skyy-dash-todo-scholarfisch: #e0525a;
+  --skyy-dash-todo-linux: #84aab5;
+}

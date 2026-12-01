@@ -15,11 +15,25 @@ hl.config({
 	},
 
 	group = {
+		-- Square pixel-art tabs, no titles: a 6px "gradient" strip that groupbar.lua
+		-- colours row by row (light top rows, body, darker rows, outline); no separate
+		-- indicator line. Sizes are even, so they land on whole screen pixels at
+		-- scale 1.5 (6 -> 9 px, 4 -> 6 px). The colours come from
+		-- the theme: the sync-groupbar-active-color theme hook writes groupbar.lua.
 		groupbar = {
 			font_family = "CozetteVector",
-			render_titles = false, -- thin 5px bar, no titles (font_size must be >= 2)
-			rounding = 10,
-			height = 5,
+			render_titles = false,
+			gradients = true,
+			height = 6,
+			indicator_height = 0,
+			indicator_gap = 0,
+			rounding = 0,
+			gradient_rounding = 0,
+			round_only_edges = false,
+			gradient_round_only_edges = false,
+			gaps_in = 4,
+			gaps_out = 4,
+			keep_upper_gap = false,
 		},
 	},
 

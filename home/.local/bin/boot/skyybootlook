@@ -1,0 +1,131 @@
+#!/bin/bash
+# skyybootlook: puts a theme's boot look on the Limine menu, the Plymouth splash
+# (LUKS prompt) and the SDDM login screen. Root only. Installed as
+# /usr/local/bin/skyybootlook (root-owned; this file in ~/.local/bin/boot is the
+# source: after editing it, install it again with pkexec install -m 755).
+#
+#   pkexec /usr/local/bin/skyybootlook DIR
+#
+# DIR holds look.conf (hex colours only) and the pictures: bullet entry
+# entry-failed flower-left flower-right lock lock-failed logo progress_bar
+# progress_box limine (.png). skyyapptheme stages the current theme's boot/
+# folder in ~/.local/state/skyyapptheme/boot and calls this on a theme switch.
+#
+# Safe to run from a user's folder: files are copied into a root-only folder
+# first, symlinks and non-PNGs are refused, and only colour values ever reach
+# limine.conf (never a whole line), so nothing can change a boot entry.
+# Plymouth lives in the UKI, so a changed splash rebuilds it (limine-mkinitcpio,
+# about a minute). The first run backs everything up to /var/backups/bootlook-*.
+
+set -euo pipefail
+
+SPLASH=/usr/share/plymouth/themes/splash
+SDDM=/usr/share/sddm/themes/cozette
+LIMINE_CONF=/boot/limine.conf
+LIMINE_WALL=/boot/limine/l4n1skyy.png
+STATE=/var/lib/skyybootlook
+PICTURES=(bullet entry entry-failed flower-left flower-right lock lock-failed logo progress_bar progress_box limine)
+
+die() { echo "skyybootlook: $*" >&2; exit 1; }
+
+(( EUID == 0 )) || die "run as root: pkexec $0 DIR"
+[[ $# -eq 1 && -d $1 && ! -L $1 ]] || die "usage: skyybootlook DIR"
+src=$1
+
+work=$(mktemp -d /run/skyybootlook.XXXXXX)
+trap 'rm -rf "$work"' EXIT
+chmod 700 "$work"
+
+# --- copy in and check ------------------------------------------------------
+for f in look.conf "${PICTURES[@]/%/.png}"; do
+  [[ -f $src/$f && ! -L $src/$f ]] || die "missing or not a plain file: $f"
+  (( $(stat -c %s "$src/$f") < 8000000 )) || die "too big: $f"
+  cp --no-dereference "$src/$f" "$work/$f"
+  [[ -f $work/$f && ! -L $work/$f ]] || die "not a plain file: $f"
+done
+for f in "${PICTURES[@]/%/.png}"; do
+  [[ $(head -c 8 "$work/$f" | od -An -tx1 | tr -d ' \n') == 89504e470d0a1a0a ]] || die "not a PNG: $f"
+done
+
+declare -A look
+while IFS= read -r line || [[ -n $line ]]; do
+  [[ -z $line || $line == \#* ]] && continue
+  [[ $line =~ ^([a-z_]+)=([0-9a-fA-F]{6}(\;[0-9a-fA-F]{6})*|[0-9a-fA-F]{8})$ ]] || die "bad look.conf line: $line"
+  look[${BASH_REMATCH[1]}]=${BASH_REMATCH[2],,}
+done <"$work/look.conf"
+for k in background error limine_backdrop limine_branding limine_help limine_help_bright limine_palette \
+         limine_palette_bright limine_background limine_foreground limine_foreground_bright limine_background_bright; do
+  [[ -n ${look[$k]:-} ]] || die "look.conf has no $k"
+done
+[[ ${look[background]} =~ ^[0-9a-f]{6}$ && ${look[error]} =~ ^[0-9a-f]{6}$ ]] || die "background/error: one RRGGBB each"
+
+sum=$(cd "$work" && sha256sum look.conf "${PICTURES[@]/%/.png}" | sha256sum | cut -d' ' -f1)
+if [[ -f $STATE/applied && $(<"$STATE/applied") == "$sum" ]]; then
+  echo "skyybootlook: already on this look"
+  exit 0
+fi
+
+# --- back up once -------------------------------------------------------------
+if ! compgen -G "/var/backups/bootlook-*" >/dev/null; then
+  b=/var/backups/bootlook-$(date +%F)
+  mkdir -p "$b/boot-limine"
+  cp -a "$SPLASH" "$b/plymouth-splash"
+  cp -a "$SDDM" "$b/sddm-cozette"
+  cp -a "$LIMINE_CONF" "$b/limine.conf"
+  cp -a "$LIMINE_WALL" "$b/boot-limine/"
+  echo "skyybootlook: backed up to $b"
+fi
+
+# --- Plymouth -----------------------------------------------------------------
+splash_before=$(cat "$SPLASH"/*.png "$SPLASH/splash.script" "$SPLASH/splash.plymouth" | sha256sum)
+for p in bullet entry flower-left flower-right lock logo progress_bar progress_box; do
+  install -m 644 -o root -g root "$work/$p.png" "$SPLASH/$p.png"
+done
+bg=${look[background]}
+floats=$(awk -v r=$((16#${bg:0:2})) -v g=$((16#${bg:2:2})) -v b=$((16#${bg:4:2})) 'BEGIN { printf "%.3f, %.3f, %.3f", r / 255, g / 255, b / 255 }')
+sed -i -E \
+  -e "s|^Window\.SetBackgroundTopColor\([^)]*\);.*|Window.SetBackgroundTopColor($floats);     # #$bg (skyybootlook)|" \
+  -e "s|^Window\.SetBackgroundBottomColor\([^)]*\);.*|Window.SetBackgroundBottomColor($floats);|" \
+  "$SPLASH/splash.script"
+sed -i -E "s|^ConsoleLogBackgroundColor=.*|ConsoleLogBackgroundColor=0x$bg|" "$SPLASH/splash.plymouth"
+splash_after=$(cat "$SPLASH"/*.png "$SPLASH/splash.script" "$SPLASH/splash.plymouth" | sha256sum)
+
+# --- SDDM ---------------------------------------------------------------------
+for p in bullet entry entry-failed flower-left flower-right lock lock-failed logo; do
+  install -m 644 -o root -g root "$work/$p.png" "$SDDM/$p.png"
+done
+printf '[General]\nbackground=#%s\nerror=#%s\n' "${look[background]}" "${look[error]}" >"$work/theme.conf"
+install -m 644 -o root -g root "$work/theme.conf" "$SDDM/theme.conf"
+
+# --- Limine: colour values in the header only (the lines before the first entry)
+set_header() {  # key value
+  local key=$1 value=$2
+  grep -q "^$key: " <(sed '/^\//q' "$LIMINE_CONF") || die "limine.conf header has no '$key:' line"
+  sed -i -E "0,/^\//{s|^($key): .*|\1: $value|}" "$LIMINE_CONF"
+}
+cp -a "$LIMINE_CONF" "$work/limine.conf.before"
+set_header backdrop "${look[limine_backdrop]}"
+set_header interface_branding_color "${look[limine_branding]}"
+set_header interface_help_color "${look[limine_help]}"
+set_header interface_help_color_bright "${look[limine_help_bright]}"
+set_header term_palette "${look[limine_palette]}"
+set_header term_palette_bright "${look[limine_palette_bright]}"
+set_header term_background "${look[limine_background]}"
+set_header term_foreground "${look[limine_foreground]}"
+set_header term_foreground_bright "${look[limine_foreground_bright]}"
+set_header term_background_bright "${look[limine_background_bright]}"
+# Everything from the first entry on must be untouched
+diff -q <(sed -n '/^\//,$p' "$work/limine.conf.before") <(sed -n '/^\//,$p' "$LIMINE_CONF") >/dev/null \
+  || { cp -a "$work/limine.conf.before" "$LIMINE_CONF"; die "limine.conf entries changed, put back"; }
+install -m 755 -o root -g root "$work/limine.png" "$LIMINE_WALL"
+
+# --- the UKI carries the splash ----------------------------------------------
+if [[ $splash_before != "$splash_after" ]]; then
+  echo "skyybootlook: rebuilding the UKI for the new splash"
+  limine-mkinitcpio
+fi
+
+mkdir -p "$STATE"
+echo "$sum" >"$STATE/applied"
+chmod 644 "$STATE/applied"
+echo "skyybootlook: done"

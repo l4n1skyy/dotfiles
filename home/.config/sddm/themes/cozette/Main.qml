@@ -3,13 +3,13 @@ import SddmComponents 2.0
 
 // Same screen as the Plymouth LUKS prompt (/usr/share/plymouth/themes/splash):
 // logo in the middle, entry box 40px below it, lock icon to its left and
-// 7px bullets inside, Catppuccin Mocha. Positions and colours follow
-// splash.script, so keep the two in step.
+// 7px bullets inside. Pictures and colours come from the fuck-omarchy theme's
+// boot/ folder (skyybootlook); positions follow splash.script, keep the two in step.
 Rectangle {
   id: root
   width: 640
   height: 480
-  color: "#1e1e2e"
+  color: config.background || "#1e1e2e" // theme.conf, written by skyybootlook on a theme switch
 
   property string currentUser: userModel.lastUser
   property bool loginFailed: false
@@ -82,7 +82,7 @@ Rectangle {
   Text {
     visible: root.loginFailed
     text: "YOU SHALL NOT PASS >:("
-    color: "#f38ba8"
+    color: config.error || "#f38ba8"
     font.family: "CozetteVector"
     font.pixelSize: 26
     x: Math.floor(root.width / 2 - width / 2)

@@ -31,3 +31,38 @@ body {
   font-synthesis: none !important;
   letter-spacing: 0 !important;
 }
+
+/* skyytheme:start (skyyapptheme writes this block on theme switch, don't edit) */
+/* Blasphemous colours on top of system24 (QuickCSS loads after the theme, so these win). */
+:root {
+  --text-0: #14110f;
+  --text-1: #f2e8d2;
+  --text-2: #e8dcc3;
+  --text-3: #d8c8aa;
+  --text-4: #a08d78;
+  --text-5: #6e5d50;
+
+  --bg-1: #3b2a24;
+  --bg-2: #2a201c;
+  --bg-3: #1a1513;
+  --bg-4: #14110f;
+  --hover: rgb(201 164 92 / 0.08);
+  --active: rgb(201 164 92 / 0.16);
+  --active-2: rgb(201 164 92 / 0.24);
+
+  --accent-1: #e0525a;
+  --accent-2: #c4363f;
+  --accent-3: #b0303a;
+  --accent-4: #c4363f;
+  --accent-5: #8e2a30;
+  --accent-new: #e0525a;
+  --border-hover: #c9a45c;
+  --label-color: #a08d78;
+
+  --red-1: #f06a70; --red-2: #e0525a; --red-3: #c4363f; --red-4: #b0303a; --red-5: #8e2a30;
+  --green-1: #bccb8a; --green-2: #a9b878; --green-3: #8c9a5e; --green-4: #77854e; --green-5: #627040;
+  --blue-1: #9cbec8; --blue-2: #84aab5; --blue-3: #6f9cab; --blue-4: #5f8794; --blue-5: #4e7280;
+  --yellow-1: #efd296; --yellow-2: #e3c27e; --yellow-3: #c9a45c; --yellow-4: #b08d4a; --yellow-5: #94763c;
+  --purple-1: #d08fac; --purple-2: #c07a9a; --purple-3: #9c5577; --purple-4: #864866; --purple-5: #6f3b54;
+}
+/* skyytheme:end */

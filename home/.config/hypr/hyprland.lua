@@ -21,6 +21,17 @@ require("hypr.input")
 require("hypr.bindings")
 require("hypr.looknfeel")
 require("hypr.groupbar")
+
+-- The current theme's own window look (Blasphemous: square pixel-art frames), after
+-- my looknfeel so it wins. Themes without a hyprland-late.lua keep my look.
+do
+	local late = os.getenv("HOME") .. "/.local/state/fuck-omarchy/current/theme/hyprland-late.lua"
+	local f = io.open(late, "r")
+	if f then
+		f:close()
+		dofile(late)
+	end
+end
 require("hypr.autostart")
 
 -- Toggle config flags dynamically.

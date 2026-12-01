@@ -7,13 +7,13 @@ Pomodoro Slate & Lavender Theme
   /* ==========================================
      COLOR PALETTE - FROM UPLOADED IMAGE
      ========================================== */
-  --pomo-bg-deep: #080a0b;       /* Sidebar background (Darkest) */
-  --pomo-bg-base: #101315;       /* Main chat background */
-  --pomo-bg-elevated: #101315;   /* Menus, chat input bar, received bubbles */
+  --pomo-bg-deep: #0a0807;       /* Sidebar background (Darkest) */
+  --pomo-bg-base: #14110f;       /* Main chat background */
+  --pomo-bg-elevated: #1f1916;   /* Menus, chat input bar, received bubbles */
   
-  --pomo-accent: #798186;        /* The lavender timer text (Badges, toggles) */
-  --pomo-text-main: #cacccc;     /* Clean off-white text */
-  --pomo-text-muted: #4b4e55;    /* The bottom gray text (Sent bubbles, muted UI) */
+  --pomo-accent: #c4363f;        /* The lavender timer text (Badges, toggles) */
+  --pomo-text-main: #d8c8aa;     /* Clean off-white text */
+  --pomo-text-muted: #7d6b5c;    /* The bottom gray text (Sent bubbles, muted UI) */
 }
 
 /* ==========================================
@@ -80,8 +80,16 @@ Pomodoro Slate & Lavender Theme
 /* Hard override for the sidebar to fix Beeper ignoring variables */
 .left-pane, 
 .App-module__left___2A9_j, 
-[data-testid="sidebar"] {
+[data-testid="sidebar"],
+.account-switcher:not(.account-switcher--floating) {
   background-color: var(--pomo-bg-deep) !important;
+}
+
+/* The account rail on the far left: Beeper paints it with a 10% white wash
+   (--color-backing-shade). Same colour as the chat list, with a thin edge. */
+.account-switcher:not(.account-switcher--floating) {
+  background-color: var(--pomo-bg-deep) !important;
+  border-right: 1px solid var(--pomo-bg-elevated) !important;
 }
 
 /* Fix transparency settings */
@@ -158,3 +166,16 @@ Pomodoro Slate & Lavender Theme
   font-synthesis: none !important;
   letter-spacing: 0 !important;
 }
+
+/* skyytheme:start (skyyapptheme writes this block on theme switch, don't edit) */
+/* Blasphemous: sent bubbles in deep blood red, gold outlines, parchment text on top. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background-message-bubble-sent: #5a1f24 !important;
+    --color-message-bubble-outgoing: #5a1f24 !important;
+    --color-text-on-accent: #f2e8d2 !important;
+    --color-outline: #6b5a3a !important;
+    --color-gradient: linear-gradient(190deg, #8e2a30 0%, #c4363f 100%) !important;
+  }
+}
+/* skyytheme:end */

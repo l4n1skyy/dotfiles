@@ -1,0 +1,38 @@
+# Blasphemous: warm black, bone/parchment text, blood red and tarnished gold
+# (the game's HUD), Mea Culpa steel blue, olive, wine.
+mode = "dark"
+
+accent = "#c4363f"
+selection = "#3b2a24"
+muted = "#5e4f45"
+
+background = "#14110f"
+dark_background = "#0f0c0b"
+darker_background = "#0a0807"
+lighter_background = "#1f1916"
+
+foreground = "#d8c8aa"
+dark_foreground = "#7d6b5c"
+light_foreground = "#e8dcc3"
+bright_foreground = "#f2e8d2"
+
+hyprland_active_border = "rgba(c9a45cee) rgba(a3242cee)"
+hyprland_inactive_border = "rgba(2b2320aa)"
+active_border_color = "#c9a45c"
+active_tab_background = "#8e2a30"
+
+red = "#b8343c"
+yellow = "#c9a45c"
+orange = "#c8743c"
+green = "#8c9a5e"
+cyan = "#6e9a8e"
+blue = "#5f8794"
+magenta = "#9c5577"
+brown = "#6b4a37"
+
+bright_red = "#e0525a"
+bright_yellow = "#e3c27e"
+bright_green = "#a9b878"
+bright_cyan = "#93bdb0"
+bright_blue = "#84aab5"
+bright_magenta = "#c07a9a"

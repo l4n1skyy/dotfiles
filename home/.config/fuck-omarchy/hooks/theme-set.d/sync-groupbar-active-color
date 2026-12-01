@@ -1,31 +1,65 @@
 #!/bin/bash
+# Group bar colours from the theme, as pixel-art rows: square tabs whose screen
+# rows are filled with a shading ramp (highlight at the top, shadow at the
+# bottom). Shape: looknfeel.lua (and a theme's hyprland-late.lua).
+#
+# A theme can give its own ramps in apps/groupbar-ramp (active=, inactive=,
+# locked_active=, locked_inactive=: hex colours, top row first); otherwise they
+# are made from colors.toml (accent / selection / yellow / muted).
+#
+# How: Hyprland paints the "gradient" strip from the colour list as a vertical
+# gradient, first colour at the bottom, stops evenly spaced. Two stops per
+# screen row put every row centre exactly on a stop, so the rows come out as
+# hard pixel steps instead of a blur.
 
-active_border=$(hyprctl getoption general:col.active_border -j | jq -r '.gradient')
+theme="$HOME/.local/state/fuck-omarchy/current/theme"
+colors="$theme/colors.toml"
+[[ -f $colors ]] || exit 0
 
-if [[ -n "$active_border" && "$active_border" != "null" ]]; then
-    read -ra gradient_parts <<< "$active_border"
-    colors=""
-    angle="${gradient_parts[-1]%deg}"
+hex() { fuck-omarchy-theme-color --file "$colors" "$1" 2>/dev/null | tr -d '#'; }
+height=$(hyprctl getoption group:groupbar:height -j 2>/dev/null | jq -r '.int // 6')
+scale=$(hyprctl monitors -j 2>/dev/null | jq -r '[.[] | select(.focused)][0].scale // 1')
 
-    for ((index = 0; index < ${#gradient_parts[@]} - 1; index++)); do
-        [[ -n "$colors" ]] && colors+=", "
-        color="${gradient_parts[index]}"
-        colors+="\"rgba(${color:2}88)\""
-    done
+lua=$(python3 - "$theme/apps/groupbar-ramp" "$height" "$scale" "$(hex accent)" "$(hex selection)" "$(hex yellow)" "$(hex muted)" "$(hex background)" "$(hex bright_foreground)" <<'PY'
+import sys, re, os
+ramp_file, height, scale = sys.argv[1], int(sys.argv[2]), float(sys.argv[3])
+acc, sel, yel, mut, bg, fg = sys.argv[4:10]
+ok = lambda h: bool(re.fullmatch(r"[0-9a-fA-F]{6}", h))
+if not (ok(acc) and ok(sel) and ok(bg) and ok(fg)):
+    sys.exit(1)
+yel = yel if ok(yel) else acc
+mut = mut if ok(mut) else sel
+rgb = lambda h: [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+def mix(a, b, t):
+    return "".join("%02x" % round(x * (1 - t) + y * t) for x, y in zip(rgb(a), rgb(b)))
+def made(c):
+    return [mix(c, fg, 0.45), mix(c, fg, 0.18), c, c, c, c, mix(c, bg, 0.30), mix(c, bg, 0.55), mix(c, bg, 0.78)]
+ramps = {"active": made(acc), "inactive": made(mix(sel, mut, 0.35)), "locked_active": made(yel), "locked_inactive": made(mut)}
+if os.path.isfile(ramp_file):
+    for line in open(ramp_file):
+        m = re.fullmatch(r"\s*(active|inactive|locked_active|locked_inactive)\s*=\s*((?:[0-9a-fA-F]{6}\s*)+)", line.rstrip("\n"))
+        if m:
+            ramps[m[1]] = m[2].split()
+rows = max(1, round(height * scale))
+def bar(ramp):
+    screen = [ramp[min(len(ramp) - 1, r * len(ramp) // rows)] for r in range(rows)]  # top -> bottom
+    stops = [c for c in reversed(screen) for _ in (0, 1)]  # bottom first, 2 stops per row
+    return "{ colors = { " + ", ".join('"rgb(%s)"' % c for c in stops) + " }, angle = 0 }"
+print(f"""-- Written by ~/.config/fuck-omarchy/hooks/theme-set.d/sync-groupbar-active-color
+hl.config({{
+	group = {{
+		groupbar = {{
+			col = {{
+				active = {bar(ramps["active"])},
+				inactive = {bar(ramps["inactive"])},
+				locked_active = {bar(ramps["locked_active"])},
+				locked_inactive = {bar(ramps["locked_inactive"])},
+			}},
+		}},
+	}},
+}})""")
+PY
+) || exit 0
 
-    cat > "$HOME/.config/hypr/groupbar.lua" <<EOF
-local active_border_color = { colors = { $colors }, angle = $angle }
-
-hl.config({
-	group = {
-		groupbar = {
-			col = {
-				active = active_border_color,
-			},
-		},
-	},
-})
-EOF
-
-    hyprctl reload >/dev/null
-fi
+printf '%s\n' "$lua" >"$HOME/.config/hypr/groupbar.lua"
+hyprctl reload >/dev/null

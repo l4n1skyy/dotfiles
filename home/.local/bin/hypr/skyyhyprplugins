@@ -1,0 +1,89 @@
+#!/bin/bash
+# skyyhyprplugins: builds the Hyprland plugins my themes use against the
+# installed Hyprland: skyyframe (my own, Blasphemous' pixel-art window frames,
+# source ~/.local/src/skyyframe) and, from hyprwm's hyprland-plugins, whatever is
+# in PLUGINS. There's no hyprpm here, so this does its job: a plugin must be
+# built from the headers of exactly the Hyprland that runs it, or Hyprland
+# refuses to load it.
+#
+# skyyhyprplugins            rebuild if Hyprland changed since the last build
+# skyyhyprplugins --force    rebuild anyway
+# skyyhyprplugins --check    only say whether a rebuild is due
+#
+# Source: ~/.local/src/hyprland-plugins (github.com/hyprwm/hyprland-plugins).
+# Output: ~/.local/lib/hyprland-plugins/*.so, plus built-for (the Hyprland commit).
+# The commit used: the one hyprpm.toml pins for this Hyprland, else the newest
+# that compiles (main often already follows Hyprland's next version).
+# `up` runs this after updating. A theme loads the .so itself (hyprland-late.lua).
+
+set -euo pipefail
+
+SRC="$HOME/.local/src/hyprland-plugins"
+OUT="$HOME/.local/lib/hyprland-plugins"
+PLUGINS=()   # from hyprland-plugins, e.g. borders-plus-plus (tried 2026-12-01, replaced by skyyframe)
+OWN=(skyyframe)
+
+# The installed headers' commit (what a build targets), else the running one
+hypr_commit=$(grep -oP '#define GIT_COMMIT_HASH\s+"\K[0-9a-f]+' /usr/include/hyprland/src/version.h 2>/dev/null || true)
+[[ -n $hypr_commit ]] || hypr_commit=$(hyprctl version -j 2>/dev/null | jq -r .commit)
+[[ -n $hypr_commit && $hypr_commit != null ]] || { echo "skyyhyprplugins: can't tell which Hyprland is installed" >&2; exit 1; }
+
+if [[ ${1:-} == --check ]]; then
+  if [[ -f $OUT/built-for && $(<"$OUT/built-for") == "$hypr_commit" ]]; then
+    echo "up to date (Hyprland ${hypr_commit:0:7})"
+  else
+    echo "needs a rebuild for Hyprland ${hypr_commit:0:7}"
+  fi
+  exit 0
+fi
+
+if [[ ${1:-} != --force && -f $OUT/built-for && $(<"$OUT/built-for") == "$hypr_commit" ]]; then
+  echo "skyyhyprplugins: already built for Hyprland ${hypr_commit:0:7}"
+  exit 0
+fi
+
+mkdir -p "$OUT"
+for p in "${OWN[@]}"; do
+  make -s -C "$HOME/.local/src/$p" clean >/dev/null 2>&1 || true
+  make -s -C "$HOME/.local/src/$p" all >/dev/null || { echo "skyyhyprplugins: $p doesn't build against this Hyprland" >&2; exit 1; }
+  install -m 755 "$HOME/.local/src/$p/$p.so" "$OUT/$p.so"
+  echo "skyyhyprplugins: built $p"
+done
+
+if (( ${#PLUGINS[@]} == 0 )); then
+  echo "$hypr_commit" >"$OUT/built-for"
+  echo "  (loaded on the next config reload: hyprctl reload)"
+  exit 0
+fi
+
+[[ -d $SRC/.git ]] || git clone -q https://github.com/hyprwm/hyprland-plugins.git "$SRC"
+git -C "$SRC" fetch -q origin
+git -C "$SRC" checkout -q --detach origin/main
+
+build() {  # commit -> 0 if every plugin compiled
+  git -C "$SRC" checkout -q --detach "$1"
+  local p
+  for p in "${PLUGINS[@]}"; do
+    make -s -C "$SRC/$p" clean >/dev/null 2>&1 || true
+    make -s -C "$SRC/$p" all >/dev/null 2>&1 || return 1
+  done
+}
+
+pinned=$(grep -oP "\[\"$hypr_commit\", \"\K[0-9a-f]+" "$SRC/hyprpm.toml" || true)
+candidates=()
+[[ -n $pinned ]] && candidates+=("$pinned")
+mapfile -t -O "${#candidates[@]}" candidates < <(git -C "$SRC" log --format=%h -n 30 origin/main)
+
+built=
+for c in "${candidates[@]}"; do
+  if build "$c"; then built=$c; break; fi
+done
+[[ -n $built ]] || { echo "skyyhyprplugins: no recent hyprland-plugins commit builds against this Hyprland" >&2; exit 1; }
+
+mkdir -p "$OUT"
+for p in "${PLUGINS[@]}"; do
+  install -m 755 "$SRC/$p/$p.so" "$OUT/$p.so"
+done
+echo "$hypr_commit" >"$OUT/built-for"
+echo "skyyhyprplugins: built ${PLUGINS[*]} at hyprland-plugins $built for Hyprland ${hypr_commit:0:7}"
+echo "  (loaded on the next config reload: hyprctl reload)"

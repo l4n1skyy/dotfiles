@@ -1,0 +1,6 @@
+# Group bar tabs, pixel rows top -> bottom (sync-groupbar-active-color spreads them
+# over the bar's screen rows). Colours picked from the Penitent One wallpaper.
+active=e6f0f2 c0d5d8 abb0b6 6f6e7e 34373e
+inactive=6f6e7e 56556a 3d404a 2a2b33 18131a
+locked_active=e3c27e c9a45c 94763c 5c4c2e 2a211d
+locked_inactive=8f7e6b 5e4f45 3b2f29 2a211d 14110f

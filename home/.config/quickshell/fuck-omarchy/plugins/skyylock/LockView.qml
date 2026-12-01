@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Effects
+import Quickshell
+import Quickshell.Io
 import qs.Commons
 import qs.Ui
 
@@ -18,6 +20,38 @@ Item {
   property bool syncingPasswordText: false
 
   readonly property string hintText: "whatchu lookin at go away"
+
+  // The theme's boot/login/lock look: pictures + look.conf colours, staged by
+  // skyyapptheme on every theme switch (from the theme's boot/ folder, or
+  // solitude-custom's). Missing pieces fall back to assets/ and Mocha.
+  readonly property string lookDir: Quickshell.env("HOME") + "/.local/state/skyyapptheme/boot/"
+  property var look: ({})
+  property int lookVersion: 0
+  readonly property bool lookStaged: look.background !== undefined
+  function lookColor(key, fallback) {
+    return look[key] ? "#" + look[key] : fallback
+  }
+  function asset(name) {
+    return lookStaged ? "file://" + lookDir + name + "?v=" + lookVersion : Qt.resolvedUrl("assets/" + name)
+  }
+
+  FileView {
+    path: root.lookDir + "look.conf"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: {
+      var out = ({})
+      var lines = text().split("\n")
+      for (var i = 0; i < lines.length; i++) {
+        var m = lines[i].match(/^([a-z_]+)=([0-9a-fA-F]{6})\s*$/)
+        if (m) out[m[1]] = m[2]
+      }
+      root.look = out
+      root.lookVersion++
+    }
+    onLoadFailed: root.look = ({})
+  }
   readonly property int fieldWidth: 400
   readonly property int fieldHeight: 50
   readonly property int outlineThickness: 0
@@ -75,7 +109,7 @@ Item {
   // 40px below, lock icon left of it, 7px bullets inside, flowers either side.
   Rectangle {
     anchors.fill: parent
-    color: "#1e1e2e"
+    color: root.lookColor("background", "#1e1e2e")
 
     MouseArea {
       anchors.fill: parent
@@ -93,14 +127,16 @@ Item {
       transformOrigin: Item.TopLeft
 
       Image {
-        source: Qt.resolvedUrl("assets/flower-left.png")
+        source: root.asset("flower-left.png")
+        onStatusChanged: if (status === Image.Error) source = Qt.resolvedUrl("assets/flower-left.png")
         x: 0
         y: Math.floor(stage.height / 2 - height / 2)
         smooth: false
       }
 
       Image {
-        source: Qt.resolvedUrl("assets/flower-right.png")
+        source: root.asset("flower-right.png")
+        onStatusChanged: if (status === Image.Error) source = Qt.resolvedUrl("assets/flower-right.png")
         x: stage.width - width
         y: Math.floor(stage.height / 2 - height / 2)
         smooth: false
@@ -108,7 +144,7 @@ Item {
 
       Image {
         id: logo
-        source: "file:///usr/share/plymouth/themes/splash/logo.png"
+        source: root.asset("logo.png")
         x: Math.floor(stage.width / 2 - width / 2)
         y: Math.floor(stage.height / 2 - height / 2)
         smooth: false
@@ -117,14 +153,16 @@ Item {
 
       Image {
         id: entry
-        source: Qt.resolvedUrl(root.errorState ? "assets/entry-failed.png" : "assets/entry.png")
+        source: root.asset(root.errorState ? "entry-failed.png" : "entry.png")
+        onStatusChanged: if (status === Image.Error) source = Qt.resolvedUrl(root.errorState ? "assets/entry-failed.png" : "assets/entry.png")
         x: Math.floor(stage.width / 2 - width / 2)
         y: logo.y + logo.height + 40
         smooth: false
       }
 
       Image {
-        source: Qt.resolvedUrl(root.errorState ? "assets/lock-failed.png" : "assets/lock.png")
+        source: root.asset(root.errorState ? "lock-failed.png" : "lock.png")
+        onStatusChanged: if (status === Image.Error) source = Qt.resolvedUrl(root.errorState ? "assets/lock-failed.png" : "assets/lock.png")
         height: Math.floor(entry.height * 0.8)
         width: Math.floor(84 * height / 96)
         x: entry.x - width - 15
@@ -136,7 +174,8 @@ Item {
         model: shown
 
         Image {
-          source: Qt.resolvedUrl("assets/bullet.png")
+          source: root.asset("bullet.png")
+          onStatusChanged: if (status === Image.Error) source = Qt.resolvedUrl("assets/bullet.png")
           width: 7
           height: 7
           x: Math.floor(entry.x + (entry.width - (Math.min(passwordInput.text.length, 21) * 12 - 5)) / 2 + index * 12)
@@ -150,7 +189,7 @@ Item {
         objectName: "fingerprintIndicator"
         visible: root.fingerprintConfigured
         text: "󰈷"
-        color: "#b4befe"
+        color: root.lookColor("fingerprint", "#b4befe")
         font.family: Style.font.family
         font.pixelSize: 22
         x: entry.x + entry.width - width - 16
@@ -160,7 +199,7 @@ Item {
       Text {
         textFormat: Text.PlainText
         text: root.errorState ? root.failureMessage : root.hintText
-        color: root.errorState ? "#f38ba8" : "#cba6f7"
+        color: root.errorState ? root.lookColor("error", "#f38ba8") : root.lookColor("hint", "#cba6f7")
         font.family: "CozetteVector"
         font.pixelSize: 26
         horizontalAlignment: Text.AlignHCenter

@@ -1,0 +1,3 @@
+#!/bin/bash
+# Per-theme looks for Vesktop, Beeper, Pear and Obsidian (see skyyapptheme).
+"$HOME/.local/bin/desktop/skyyapptheme"
