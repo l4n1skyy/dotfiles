@@ -23,7 +23,7 @@
         {
           "id": "skyyindicators",
           "items": [
-            "ScreenRecording",
+            "Screenshot",
             "Reminder",
             "NightLight",
             "Dnd",
@@ -53,7 +53,7 @@
           "horizontalMargin": 8.75,
           "id": "system.autostart",
           "interval": 1,
-          "onClick": "skyytoggle-autostart",
+          "onClick": "~/.local/bin/system/skyytoggle-autostart",
           "tooltip": "Startup apps",
           "type": "command"
         },

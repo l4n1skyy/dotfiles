@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Commons
 import qs.Commons as Commons
+import "PixelIcons.js" as PixelIcons
 
 Item {
   id: root
@@ -62,21 +63,43 @@ Item {
   readonly property bool tooltipHovered: visible && interactive && !concealed && mouseArea.containsMouse
   // Width of the painted label, for bar chrome that wants to line up with the
   // text rather than with the slot it sits in. Zero on icon-only buttons.
-  readonly property real labelWidth: label.visible ? label.implicitWidth : 0
+  readonly property real labelWidth: !root.labelVisible ? 0 : pixelLabel.visible ? pixelLabel.implicitWidth : label.implicitWidth
+  // Icon glyphs PixelIcons.js knows are drawn as pixel art (pixelLabel).
+  // The bar's icon axis (window y), so pixel icons line up across modules.
+  readonly property real pixelAxisY: bar && bar.pixelAxisY !== undefined ? bar.pixelAxisY : NaN
+  readonly property var pixelSegments: labelVisible ? PixelIcons.segments(text) : null
+  // On a bar that asks for it, a module with pixel icons gets the bar's
+  // even padding instead of its own margin (BarIconButton: slot width).
+  readonly property real pixelIconPad: bar && bar.pixelIconPad !== undefined ? bar.pixelIconPad : NaN
+  readonly property bool usePixelPad: !vertical && !isNaN(pixelIconPad) && pixelSegments !== null
+  readonly property real labelImplicitWidth: pixelLabel.visible ? pixelLabel.implicitWidth : label.implicitWidth
+  readonly property real labelImplicitHeight: pixelLabel.visible ? pixelLabel.implicitHeight : label.implicitHeight
 
   visible: hasVisualContent || keepSpace
   opacity: !hasVisualContent || concealed ? 0 : (dimmed ? 0.45 : 1)
-  implicitWidth: fixedWidth > 0 ? fixedWidth : (vertical ? barSize : Math.max(12, label.implicitWidth + scaledHorizontalMargin * 2))
-  implicitHeight: fixedHeight > 0 ? fixedHeight : (vertical ? Math.max(12, label.implicitHeight + scaledVerticalPadding * 2) : barSize)
+  implicitWidth: fixedWidth > 0 ? fixedWidth : (vertical ? barSize : Math.max(12, labelImplicitWidth + (usePixelPad ? pixelIconPad : scaledHorizontalMargin) * 2))
+  implicitHeight: fixedHeight > 0 ? fixedHeight : (vertical ? Math.max(12, labelImplicitHeight + scaledVerticalPadding * 2) : barSize)
 
   Behavior on opacity {
     NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
   }
 
+  PixelText {
+    id: pixelLabel
+    visible: root.pixelSegments !== null
+    anchors.centerIn: parent
+    rotation: root.textRotation
+    segments: root.pixelSegments || []
+    axisY: root.pixelAxisY
+    color: label.color
+    fontFamily: root.fontFamily
+    fontSize: root.fontSize
+  }
+
   Text {
     id: label
     textFormat: Text.PlainText
-    visible: root.labelVisible
+    visible: root.labelVisible && root.pixelSegments === null
     anchors.centerIn: parent
     text: root.text
     color: root.active && root.useActiveColor ? root.activeColor : root.foreground

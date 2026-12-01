@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+# skyyfetch: lays a still picture beside fetch's system info, for themes that
+# ship one (instead of fetch's spinning 3D logo). Reads one frame of
+# `fetch --frames 1` on stdin, drops its logo and prints the art from
+# ~/.config/fetch/art.ans (skyyapptheme puts a theme's apps/fetch-art.ans
+# there) on the left. The `fetch` shell function (fork bash fns/skyyfetch)
+# pipes into this; fetch has to run from the shell itself so it still names
+# the real terminal rather than this script.
+#   skyyfetch [art.ans] [fetch config]
+import os
+import re
+import sys
+
+ART = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/.config/fetch/art.ans")
+CONFIG = sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~/.config/fetch/config")
+GAP = 4  # columns between the picture and the info
+
+TOKEN = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|.", re.S)
+
+
+def visible_width(line):
+    return sum(1 for t in TOKEN.findall(line) if not t.startswith("\x1b"))
+
+
+def cut_from(line, col):
+    """The line from visible column `col` on, keeping its colours."""
+    out, seen, colour = [], 0, ""
+    for t in TOKEN.findall(line):
+        if t.startswith("\x1b"):
+            if t.endswith("m"):
+                if seen >= col:
+                    out.append(t)
+                else:
+                    colour = "" if t in ("\x1b[0m", "\x1b[m") else colour + t
+            continue
+        if seen >= col:
+            if not out and colour:
+                out.append(colour)
+            out.append(t)
+        seen += 1
+    return "".join(out).rstrip()
+
+
+# One frame of fetch (on stdin) gives the info; its logo is dropped here.
+raw = sys.stdin.read()
+lines = []
+for line in raw.split("\n"):
+    line = re.sub(r"\x1b\[(\?[0-9;]*[hl]|2J|H|K)", "", line).replace("\r", "")
+    lines.append(line)
+
+# Where the info starts: the column of the first label colour (the title's
+# user name is drawn in it), taken from the config's label_color.
+label = "1;38;2;201;164;92"
+try:
+    for l in open(CONFIG):
+        if l.startswith("label_color="):
+            label = "1;" + l.split("=", 1)[1].strip()
+except OSError:
+    pass
+start = None
+for line in lines:
+    i = line.find("\x1b[" + label + "m")
+    if i >= 0:
+        col = visible_width(line[:i])
+        start = col if start is None else min(start, col)
+if start is None:
+    sys.stdout.write(raw)
+    sys.exit(0)
+
+info = [cut_from(l, start) for l in lines]
+while info and not info[0].strip():
+    info.pop(0)
+while info and not info[-1].strip():
+    info.pop()
+
+art = open(ART).read().rstrip("\n").split("\n")
+width = max(visible_width(a) for a in art)
+height = max(len(art), len(info))
+top = (height - len(art)) // 2
+art = [""] * top + art + [""] * (height - top - len(art))
+info += [""] * (height - len(info))
+
+out = []
+for a, i in zip(art, info):
+    pad = " " * (width - visible_width(a) + GAP)
+    out.append((" " + a + pad + i).rstrip())
+print("\n" + "\n".join(out) + "\n")

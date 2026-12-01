@@ -1,0 +1,12 @@
+# fetch: the spinning-logo fetch (~/.local/bin/fetch), or, when the theme ships
+# a still picture (~/.config/fetch/art.ans, Blasphemous), that picture beside
+# its info with no animation. Any options go straight to fetch.
+# A function, not a script: fetch names the terminal from its parent process,
+# so it has to run from this shell.
+fetch() {
+  if [[ $# -gt 0 || ! -f $HOME/.config/fetch/art.ans ]]; then
+    "$HOME/.local/bin/fetch" "$@"
+  else
+    "$HOME/.local/bin/fetch" --frames 1 </dev/null | "$HOME/.local/bin/system/skyyfetch"
+  fi
+}

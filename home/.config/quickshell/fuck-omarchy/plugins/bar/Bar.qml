@@ -8,6 +8,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "BarModel.js" as BarModel
+import "../../Ui/PixelIcons.js" as PixelIcons
 
 Item {
   id: root
@@ -137,6 +138,9 @@ Item {
     api.vertical = Qt.binding(function() { return root.vertical })
     api.barSize = Qt.binding(function() { return root.barSize })
     api.transparent = Qt.binding(function() { return root.transparent })
+    api.tileLook = Qt.binding(function() { return root.tileLook })
+    api.pixelAxisY = Qt.binding(function() { return root.pixelAxisY })
+    api.pixelIconPad = Qt.binding(function() { return root.pixelIconPad })
     api.foregroundAnimationEnabled = Qt.binding(function() { return root.foregroundAnimationEnabled })
     api.centerSectionRevealHeld = Qt.binding(function() { return root.centerSectionRevealHeld })
     api._centerHoverRevealSuppressed = Qt.binding(function() { return root.centerHoverRevealSuppressed })
@@ -1071,6 +1075,78 @@ Item {
     transparentForegroundTimer.restart()
   }
 
+  // Themes can trade the bar's solid background for a translucent pixel-art
+  // tile behind each module: apps/bar-tiles.conf in the theme (drawn by
+  // Ui/PixelTile.qml). Double-clicking the bar still switches to no background at
+  // all. Without the file, the background is the usual solid strip.
+  //   key = #hex [#hex ...] [alpha] | number      (# starts a comment after a space)
+  //   needs fill, outline, lit, shade; accent and studs are optional
+  //   group = right [left center]: those sections share one tile instead of
+  //   one per module; group = bar: one tile behind the whole bar
+  //   (group-gap = art pixels each side of a module on a shared tile)
+  //   popup-fill = the fill of pixel-framed drop-downs (default: fill)
+  property var tileLook: null
+  readonly property bool tiled: !transparent && tileLook !== null
+  // The bar surface itself is see-through when transparent or tiled.
+  readonly property bool clearBackground: transparent || tiled
+  // Where the bar text's capitals are centred (window y, logical px; the
+  // caps nudge below puts them mid-bar): pixel icons centre on it too.
+  readonly property real pixelAxisY: vertical ? NaN : barSize / 2
+  // Room on each side of a module drawn with pixel icons (logical px), in
+  // place of its slot width or margin, so the gaps between them are even.
+  readonly property real pixelIconPad: vertical ? NaN : 8
+  readonly property bool tileWholeBar: tiled && tileLook.group.indexOf("bar") !== -1
+
+  function parseTileLook(raw) {
+    var values = {}
+    var lines = String(raw || "").split("\n")
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].replace(/(^|\s)#(?![0-9A-Fa-f]{6}\b).*$/, "").trim()
+      var kv = line.match(/^([a-z-]+)\s*=\s*(.+)$/)
+      if (kv) values[kv[1]] = kv[2].trim().split(/\s+/)
+    }
+    function colours(key) {
+      var tokens = values[key] || []
+      var alpha = 1
+      var out = []
+      for (var j = 0; j < tokens.length; j++) {
+        if (/^#[0-9A-Fa-f]{6}$/.test(tokens[j])) out.push(tokens[j])
+        else if (isFinite(Number(tokens[j]))) alpha = Util.clamp(Number(tokens[j]), 0, 1)
+      }
+      return out.map(function(hex) { var c = Qt.color(hex); return Qt.rgba(c.r, c.g, c.b, alpha) })
+    }
+    function number(key, fallback, min, max) {
+      var n = values[key] ? Number(values[key][0]) : NaN
+      return isFinite(n) ? Util.clamp(Math.round(n), min, max) : fallback
+    }
+    var fill = colours("fill"), outline = colours("outline"), lit = colours("lit"), shade = colours("shade")
+    if (!fill.length || !outline.length || !lit.length || !shade.length) return null
+    return {
+      pixel: number("pixel", 2, 1, 8),
+      inset: number("inset", 1, 0, 4),
+      insetY: number("inset-y", 1, 0, 4),
+      pad: number("pad", 0, 0, 8),
+      fill: fill[0],
+      outline: outline[0],
+      accent: colours("accent")[0] || null,
+      studs: colours("studs"),
+      group: values["group"] || [],
+      groupGap: number("group-gap", 0, 0, 8),
+      popupFill: colours("popup-fill")[0] || fill[0],
+      lit: lit,
+      shade: shade
+    }
+  }
+
+  FileView {
+    path: Commons.Colors.currentThemePath + "/apps/bar-tiles.conf"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.tileLook = root.parseTileLook(text())
+    onLoadFailed: root.tileLook = null
+  }
+
   function refreshTransparentForeground() {
     if (!requestedTransparent || transparentForegroundProc.running) return
 
@@ -1277,13 +1353,32 @@ Item {
 
     implicitWidth: root.vertical ? root.barSize : 0
     implicitHeight: root.vertical ? 0 : root.barSize
-    color: root.transparent ? "transparent" : root.background
+    color: root.clearBackground ? "transparent" : root.background
     surfaceFormat.opaque: false
     WlrLayershell.namespace: "fuck-omarchy-bar"
     WlrLayershell.layer: WlrLayer.Top
 
-    Loader {
+    // bar-tiles.conf with group = bar: one tile behind everything.
+    PixelTile {
       anchors.fill: parent
+      visible: root.tileWholeBar && drawn
+      look: root.tileLook
+      seed: "bar"
+    }
+
+    // The pixel font's capitals ride a little high in their line box, so on a
+    // horizontal bar everything moves down by that much (whole device pixels)
+    // to sit in the middle; pixel icons line up with the capitals (PixelText).
+    FontMetrics { id: capsMetrics; font.family: root.fontFamily; font.pixelSize: Style.font.body }
+    TextMetrics { id: capsText; font: capsMetrics.font; text: "H" }
+
+    Loader {
+      readonly property real nudge: root.vertical ? 0 : -PixelIcons.capsShift(capsMetrics.ascent, capsMetrics.descent,
+        capsText.tightBoundingRect.y, capsText.tightBoundingRect.height,
+          QsWindow.window && QsWindow.window.devicePixelRatio > 0 ? QsWindow.window.devicePixelRatio : Math.max(1, Screen.devicePixelRatio || 1))
+      anchors.fill: parent
+      anchors.topMargin: nudge
+      anchors.bottomMargin: -nudge
       sourceComponent: root.vertical ? verticalBar : horizontalBar
 
       // A child of the loader, not a sibling of the sections: an ancestor stays
@@ -1447,7 +1542,7 @@ Item {
 
       BorderSurface {
         anchors.fill: parent
-        color: root.transparent ? "transparent" : root.background
+        color: root.clearBackground ? "transparent" : root.background
         borderSpec: Border.flat(root.barForeground, 1)
         radius: Math.min(Style.cornerRadius, height / 2)
         opacity: root.transparent ? 0.45 : 0.94
@@ -1517,7 +1612,7 @@ Item {
         y: modelData === "bottom" ? parent.height - edgeSize : 0
         width: edgeVertical ? edgeSize : parent.width
         height: edgeVertical ? parent.height : edgeSize
-        color: root.transparent ? "transparent" : root.background
+        color: root.clearBackground ? "transparent" : root.background
         borderSpec: Border.flat(root.barForeground, 1)
         visible: opacity > 0
         opacity: root.barMoveCandidate === modelData ? (root.transparent ? 0.45 : 0.7) : 0
@@ -1735,6 +1830,12 @@ Item {
 
     property var entries: []
     property string region: ""
+    // The theme groups this section on one tile (bar-tiles.conf: group).
+    readonly property bool grouped: root.tiled && region !== "" && root.tileLook.group.indexOf(region) !== -1
+    readonly property real groupPad: grouped ? (root.tileLook.pad + root.tileLook.inset) * root.tileLook.pixel : 0
+    // On a whole-bar tile, room between the outer sections and the tile's ends.
+    readonly property real startPad: groupPad + (root.tileWholeBar && region === "left" ? root.tileLook.pad * root.tileLook.pixel : 0)
+    readonly property real endPad: groupPad + (root.tileWholeBar && region === "right" ? root.tileLook.pad * root.tileLook.pixel : 0)
 
     visible: entries.length > 0
     // A hidden list must not build its modules. The center section declares
@@ -1750,16 +1851,34 @@ Item {
     Component {
       id: horizontalModuleList
 
-      Row {
-        spacing: 0
+      Item {
+        implicitWidth: row.implicitWidth
+        // The bar's height, not the tallest module's: one module a fraction
+        // taller would shift the whole section off the line the centre sits on.
+        implicitHeight: root.barSize
 
-        Repeater {
-          model: moduleListRoot.entries
+        PixelTile {
+          anchors.fill: parent
+          visible: moduleListRoot.grouped && drawn && row.implicitWidth > moduleListRoot.startPad + moduleListRoot.endPad
+          look: root.tileLook
+          seed: "group-" + moduleListRoot.region
+        }
 
-          ModuleSlot {
-            required property var modelData
-            entry: modelData
-            region: moduleListRoot.region
+        Row {
+          id: row
+          spacing: 0
+          leftPadding: moduleListRoot.startPad
+          rightPadding: moduleListRoot.endPad
+
+          Repeater {
+            model: moduleListRoot.entries
+
+            ModuleSlot {
+              required property var modelData
+              entry: modelData
+              region: moduleListRoot.region
+              inGroup: moduleListRoot.grouped
+            }
           }
         }
       }
@@ -1768,16 +1887,32 @@ Item {
     Component {
       id: verticalModuleList
 
-      Column {
-        spacing: 0
+      Item {
+        implicitWidth: column.implicitWidth
+        implicitHeight: column.implicitHeight
 
-        Repeater {
-          model: moduleListRoot.entries
+        PixelTile {
+          anchors.fill: parent
+          visible: moduleListRoot.grouped && drawn && column.implicitHeight > moduleListRoot.startPad + moduleListRoot.endPad
+          look: root.tileLook
+          seed: "group-" + moduleListRoot.region
+        }
 
-          ModuleSlot {
-            required property var modelData
-            entry: modelData
-            region: moduleListRoot.region
+        Column {
+          id: column
+          spacing: 0
+          topPadding: moduleListRoot.startPad
+          bottomPadding: moduleListRoot.endPad
+
+          Repeater {
+            model: moduleListRoot.entries
+
+            ModuleSlot {
+              required property var modelData
+              entry: modelData
+              region: moduleListRoot.region
+              inGroup: moduleListRoot.grouped
+            }
           }
         }
       }
@@ -1789,6 +1924,8 @@ Item {
 
     required property var entry
     property string region: ""
+    // On its section's shared tile (ModuleList.grouped), not one of its own.
+    property bool inGroup: false
     readonly property string moduleName: root.entryId(entry)
     readonly property var moduleSettings: root.entrySettings(entry)
     readonly property string customType: root.customModuleType(entry)
@@ -1825,8 +1962,14 @@ Item {
       if (hint !== undefined && hint !== null && hint > 0) return Math.round(hint)
       return Math.max(Style.space(10), Math.round((root.vertical ? slot.height : slot.width) * 0.55))
     }
-    implicitWidth: activeItem && activeItem.visible ? (root.vertical ? root.barSize : activeItem.implicitWidth) : 0
-    implicitHeight: activeItem && activeItem.visible ? activeItem.implicitHeight : 0
+    // On a tiled bar every module gets room round it inside its tile (pad) and
+    // a gap to the next tile (inset), both in the tile's art pixels.
+    readonly property bool hasContent: activeItem && activeItem.visible
+      && (root.vertical ? activeItem.implicitHeight : activeItem.implicitWidth) > 0
+    readonly property real tilePad: !root.tiled || !hasContent ? 0
+      : (inGroup || root.tileWholeBar ? root.tileLook.groupGap : root.tileLook.pad + root.tileLook.inset) * root.tileLook.pixel
+    implicitWidth: activeItem && activeItem.visible ? (root.vertical ? root.barSize : activeItem.implicitWidth + 2 * tilePad) : 0
+    implicitHeight: activeItem && activeItem.visible ? activeItem.implicitHeight + (root.vertical ? 2 * tilePad : 0) : 0
     width: implicitWidth
     height: implicitHeight
     z: modulePointer.dragging ? 100 : 0
@@ -1839,11 +1982,25 @@ Item {
 
     HoverHandler { id: moduleHover }
 
+    // The module's own tile when the theme has them and the background is off.
+    PixelTile {
+      // A module can leave empty room at its start out of the tile (the tray's closed drawer).
+      readonly property real lead: slot.activeItem && "tileLeadingSpace" in slot.activeItem
+        ? Math.max(0, Number(slot.activeItem.tileLeadingSpace) || 0) : 0
+      anchors.fill: parent
+      anchors.leftMargin: root.vertical ? 0 : lead
+      anchors.topMargin: root.vertical ? lead : 0
+      visible: root.tiled && drawn && !slot.inGroup && !root.tileWholeBar
+      look: root.tileLook
+      seed: slot.moduleName
+      opacity: slot.dragSource ? 0.22 : 1.0
+    }
+
     BorderSurface {
       visible: slot.dragSource
       anchors.fill: parent
       anchors.margins: Style.space(1)
-      color: root.transparent ? "transparent" : root.background
+      color: root.clearBackground ? "transparent" : root.background
       borderSpec: Border.flat(root.barForeground, 1)
       radius: Math.min(Style.cornerRadius, height / 2)
       opacity: root.transparent ? 0.22 : 0.32
@@ -1854,6 +2011,10 @@ Item {
       active: !slot.qmlCustom && !slot.registered
       sourceComponent: slot.commandCustom ? customCommandModuleComponent : emptyModuleComponent
       anchors.fill: parent
+      anchors.leftMargin: root.vertical ? 0 : slot.tilePad
+      anchors.rightMargin: root.vertical ? 0 : slot.tilePad
+      anchors.topMargin: root.vertical ? slot.tilePad : 0
+      anchors.bottomMargin: root.vertical ? slot.tilePad : 0
       opacity: slot.dragSource ? 0.22 : 1.0
       onLoaded: {
         slot.injectProps()
@@ -1866,6 +2027,10 @@ Item {
       active: slot.registered
       sourceComponent: slot.registered ? slot.registryComponent : null
       anchors.fill: parent
+      anchors.leftMargin: root.vertical ? 0 : slot.tilePad
+      anchors.rightMargin: root.vertical ? 0 : slot.tilePad
+      anchors.topMargin: root.vertical ? slot.tilePad : 0
+      anchors.bottomMargin: root.vertical ? slot.tilePad : 0
       opacity: slot.dragSource ? 0.22 : 1.0
       onLoaded: {
         slot.injectProps()
@@ -1878,6 +2043,10 @@ Item {
       active: slot.qmlCustom
       source: slot.qmlCustom ? root.customModuleSource(slot.entry) : ""
       anchors.fill: parent
+      anchors.leftMargin: root.vertical ? 0 : slot.tilePad
+      anchors.rightMargin: root.vertical ? 0 : slot.tilePad
+      anchors.topMargin: root.vertical ? slot.tilePad : 0
+      anchors.bottomMargin: root.vertical ? slot.tilePad : 0
       opacity: slot.dragSource ? 0.22 : 1.0
       onLoaded: {
         slot.injectProps()
@@ -2061,7 +2230,7 @@ Item {
     keepSpace: setting("keepSpace", false) === true
     horizontalMargin: Number(setting("horizontalMargin", 7.5))
     verticalPadding: Number(setting("verticalPadding", 6))
-    fontSize: Number(setting("fontSize", 12))
+    fontSize: Number(setting("fontSize", Style.font.body))
 
     onPressed: function(button) {
       var command = ""

@@ -20,6 +20,10 @@ QtObject {
   property bool vertical: false
   property int barSize: 0
   property bool transparent: false
+  // The theme's pixel-art tile look (Bar.parseTileLook), or null.
+  property var tileLook: null
+  property real pixelAxisY: NaN
+  property real pixelIconPad: NaN
   property bool foregroundAnimationEnabled: true
   property bool centerSectionRevealHeld: false
   property bool _centerHoverRevealSuppressed: false

@@ -13,6 +13,13 @@
 #   skyydb.json   colours for skyydb, copied to ~/.config/skyydb/palette.json
 #                 (none = skyydb's own Mocha); skyydb-logo.png its top-bar logo
 #   gnome-accent  GTK/libadwaita accent colour name (blue, red, ...)
+#   zen.json      colours for every Zen workspace (see skyyzentheme)
+#   fetch-logo.txt  the logo of fetch (~/.local/bin/fetch), ~/.config/fetch/logo.txt
+#   fetch-art.ans a still ANSI picture shown instead of the spinning logo,
+#                 ~/.config/fetch/art.ans (see skyyfetch)
+#   fetch.conf    its colour/shading lines (logo_outer, logo_inner, label_color,
+#                 shading_mode, shading, light), put in place of the config's own;
+#                 the config's list of fields stays as it is
 # GTK apps get ~/.config/gtk-{4,3}.0/gtk.css from the theme's gtk.css / gtk3.css,
 # which the fork's template step makes from colors.toml for every theme
 # (templates in ~/.config/fuck-omarchy/themed/).
@@ -24,15 +31,19 @@
 #
 # When it shows: Vesktop, Obsidian and the lock screen right away, skyydb on a
 # page reload, Beeper on its next start or Ctrl+Shift+Alt+R, Pear on its next
-# start or View > Reload. The boot menu, splash and login need root: a password
-# dialog comes up (only when the boot look really changes), then the UKI is
-# rebuilt in the background, about a minute.
+# start or View > Reload, Zen on its next start (it is only changed while
+# closed: a running Zen is waited for in the background; if the session ends
+# first, ~/.local/state/skyyapptheme/zen-pending stays and `skyyapptheme zen`
+# with Zen closed finishes it). The boot menu, splash and login need root: a
+# password dialog comes up (only when the boot look really changes), then the
+# UKI is rebuilt in the background, about a minute.
 #
 # skyyapptheme              apply the current theme's looks
 # skyyapptheme boot         only the boot/login/lock part
 # skyyapptheme pear-config  point Pear's config at themes/skyytheme.css (only
 #                           while Pear is closed: it rewrites its config from
 #                           memory). skyyytmusic runs this before it starts Pear.
+# skyyapptheme zen          only Zen (waits in the background while it runs)
 
 theme="$HOME/.local/state/fuck-omarchy/current/theme/apps"
 default="$HOME/.config/fuck-omarchy/themes/solitude-custom/apps"
@@ -43,6 +54,7 @@ boot_helper=/usr/local/bin/skyybootlook
 skyydb_palette="$HOME/.config/skyydb/palette.json"
 pear_dir="$HOME/.config/YouTube Music"
 pear_theme="$pear_dir/themes/skyytheme.css"
+zen_pending="$HOME/.local/state/skyyapptheme/zen-pending"
 start="/* skyytheme:start (skyyapptheme writes this block on theme switch, don't edit) */"
 end="/* skyytheme:end */"
 
@@ -85,6 +97,30 @@ put_block() {
 }
 
 pear_running() { pgrep -x youtube-music >/dev/null; }
+zen_running() { pgrep -x zen-bin >/dev/null; }
+
+# Zen workspaces' colours. Zen holds them in memory and writes them back when it
+# quits, so they can only change while it's closed: wait for that in the
+# background (one waiter at a time). The pending flag lets the login unit finish
+# the job if the session ends first.
+zen() {
+  local src
+  src=$(pick zen.json)
+  [[ -n $src ]] || { rm -f "$zen_pending"; return 0; }
+  mkdir -p "${zen_pending%/*}"
+  if ! zen_running; then
+    skyyzentheme "$src" && rm -f "$zen_pending"
+    return 0
+  fi
+  touch "$zen_pending"
+  setsid -f flock -n "$zen_pending.lock" bash -c '
+    while :; do
+      while pgrep -x zen-bin >/dev/null; do sleep 3; done
+      sleep 2  # its last writes
+      pgrep -x zen-bin >/dev/null || break
+    done
+    skyyapptheme zen' >/dev/null 2>&1
+}
 
 # Boot, login and lock look. The lock screen reads the staged copy directly;
 # the root-owned screens get it through skyybootlook, which records what it put
@@ -165,6 +201,25 @@ apply() {
       gsettings set org.gnome.desktop.interface accent-color "$accent"
   fi
 
+  # fetch: the logo, and the look lines at the top of its config
+  src=$(pick fetch-logo.txt)
+  [[ -n $src && -d $HOME/.config/fetch ]] && write_in_place "$HOME/.config/fetch/logo.txt" <"$src"
+  # a still picture instead of the spinning logo (the `fetch` shell function
+  # shows it with skyyfetch); a theme without one gets the spinning logo back
+  src=$(pick fetch-art.ans)
+  if [[ -n $src && -d $HOME/.config/fetch ]]; then
+    cp -f "$src" "$HOME/.config/fetch/art.ans"
+  else
+    rm -f "$HOME/.config/fetch/art.ans"
+  fi
+  src=$(pick fetch.conf)
+  if [[ -n $src && -f $HOME/.config/fetch/config ]]; then
+    {
+      grep -E '^(logo_outer|logo_inner|label_color|shading_mode|shading|light)=' "$src"
+      grep -vE '^(logo_outer|logo_inner|label_color|shading_mode|shading|light)=' "$HOME/.config/fetch/config"
+    } | write_in_place "$HOME/.config/fetch/config"
+  fi
+
   # skyydb: palette file (and logo), or none for its own Mocha and logo
   src=$(pick skyydb.json)
   if [[ -n $src ]]; then
@@ -202,6 +257,7 @@ apply() {
 case ${1:-} in
   pear-config) pear_config ;;
   boot) boot ;;
-  "") apply; boot ;;
-  *) echo "usage: skyyapptheme [boot|pear-config]" >&2; exit 1 ;;
+  zen) zen ;;
+  "") apply; zen; boot ;;
+  *) echo "usage: skyyapptheme [boot|pear-config|zen]" >&2; exit 1 ;;
 esac

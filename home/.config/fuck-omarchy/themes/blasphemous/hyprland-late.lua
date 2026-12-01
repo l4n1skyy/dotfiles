@@ -4,16 +4,17 @@
 --     built by skyyhyprplugins): 4 rows of 3px "art pixels" around each window, a near-black
 --     outline, then the Penitent One's cloak colours getting lighter towards the window,
 --     top/left lit and bottom/right in shadow, with short random streaks of lighter and
---     darker pixels like hand-placed pixel shading. Other windows get the hood's steel.
+--     darker pixels like hand-placed pixel shading. Other windows get the hood's steel,
+--     dimmed so they sit back.
 --   * Hyprland's own border and shadow are off while it's there (the plugin is the frame)
 --   * group bar tabs drawn by skyyframe too, in the same pixel style but silver like the capirote (the
---     shown window) and dark steel (the others), 15 screen px = 5 pixel rows of 3 px
+--     shown window) and dark steel (the others), 12 screen px = 4 pixel rows of 3 px
 -- Sizes are even so they land on whole screen pixels at scale 1.5.
 -- If the plugin is missing or built for another Hyprland (run skyyhyprplugins after an
 -- update), the fallback below is a cloak-coloured border with a hard outline.
 local cloak = { "rgb(ef9f6c)", "rgb(8d4038)", "rgb(8d4038)", "rgb(6c273c)", "rgb(6c273c)",
                 "rgb(6c273c)", "rgb(37152d)", "rgb(37152d)", "rgb(260e1c)" }
-local steel = { "rgb(6f6e7e)", "rgb(34373e)", "rgb(34373e)", "rgb(261f27)", "rgb(18131a)" }
+local steel = { "rgb(55565f)", "rgb(25262c)", "rgb(25262c)", "rgb(19161b)", "rgb(100d11)" }
 
 hl.config({
   general = {
@@ -29,7 +30,7 @@ hl.config({
       border_inactive = { colors = steel, angle = 45 },
     },
     groupbar = {
-      height = 10,
+      height = 8,
       gaps_out = 2, -- 3 screen px (one art pixel) between the tabs and the frame
     },
   },
@@ -65,7 +66,7 @@ if pcall(hl.plugin.load, frame) then
         pixel = 2,
         thickness = 4,
         ramp_active = "ef9f6c 8d4038 6c273c 37152d 260e1c",
-        ramp_inactive = "abb0b6 6f6e7e 34373e 261f27 18131a",
+        ramp_inactive = "55565f 393a42 25262c 19161b 100d11", -- dim steel: unfocused windows recede
         outline = "0a0807",
         tabs = 1,
         tab_ramp_active = "e6f0f2 c0d5d8 abb0b6 6f6e7e 34373e",

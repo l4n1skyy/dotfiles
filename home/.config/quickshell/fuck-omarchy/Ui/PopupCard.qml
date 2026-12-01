@@ -17,6 +17,9 @@ PopupWindow {
   property color borderColor: Commons.Colors.popups.border
   property var borderSpec: Border.localOrSurfaceSpec("popups", "border", borderColor, Commons.Colors.popups.border, Math.max(1, Style.space(2)))
   property bool open: false
+  // A pixel-art frame (a PixelTile look) in place of the rounded card.
+  property var pixelLook: null
+  readonly property real pixelFrame: pixelLook ? 4 * pixelLook.pixel : 0
   property bool centerOnBar: false
   // "click" — uses HyprlandFocusGrab so clicking outside dismisses the popup.
   // "hover" — passive overlay; the owning widget controls open via hover.
@@ -151,11 +154,18 @@ PopupWindow {
   BorderSurface {
     id: card
     anchors.fill: parent
-    color: Commons.Colors.popups.background
-    borderSpec: root.borderSpec
-    padding: root.padding
-    radius: Style.cornerRadius
+    color: root.pixelLook ? "transparent" : Commons.Colors.popups.background
+    borderSpec: root.pixelLook ? Border.none() : root.borderSpec
+    padding: Math.max(root.padding, root.pixelFrame)
+    radius: root.pixelLook ? 0 : Style.cornerRadius
     opacity: root.open ? 1.0 : 0
+
+    PixelTile {
+      anchors.fill: parent
+      visible: root.pixelLook !== null && drawn
+      look: root.pixelLook
+      seed: "popup"
+    }
 
     Behavior on opacity {
       NumberAnimation { duration: 140; easing.type: Easing.OutCubic }

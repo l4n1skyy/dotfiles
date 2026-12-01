@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""skyyzentheme: give every Zen workspace (space) a theme's colours.
+
+Zen keeps each space's colours in the profile's zen-sessions.jsonlz4 and only
+reads it on start; while Zen runs it holds them in memory and writes them back
+when it quits. So this only works with Zen closed (skyyapptheme waits for that).
+
+    skyyzentheme <zen.json>     apply to every Zen profile
+    skyyzentheme --dump         print each space's current colours (zen.json form)
+
+zen.json (in a theme's apps/ folder):
+    {"spaces": {"<space name>": <colours>, "*": <colours for every other space>},
+     "accent": "#rrggbb" or "AccentColor" (= the GTK accent, Zen's default)}
+<colours> is a list of hex colours, painted exactly as given (Zen's custom
+colours, a -30deg gradient), or a whole Zen theme object, used as is (how
+solitude-custom keeps the old look). A space that matches nothing is left alone.
+With custom colours Zen takes its accent (selected things, icons) from the
+zen.theme.accent-color pref, darkened in dark mode; "accent" sets that pref.
+
+The old file is copied to ~/.local/state/skyyapptheme/zen/ first (last 5 kept).
+"""
+import configparser, json, os, shutil, subprocess, sys, time
+from pathlib import Path
+
+ZEN = Path.home() / ".config/zen"
+BACKUPS = Path.home() / ".local/state/skyyapptheme/zen"
+MAGIC = b"mozLz40\0"
+
+
+# --- mozlz4 = magic + uint32 size + one LZ4 block (pure Python, no lz4 module) --
+def lz4_decompress(src, size):
+    dst = bytearray()
+    i, n = 0, len(src)
+    while i < n:
+        tok = src[i]; i += 1
+        lit = tok >> 4
+        if lit == 15:
+            while True:
+                b = src[i]; i += 1; lit += b
+                if b != 255: break
+        dst += src[i:i + lit]; i += lit
+        if i >= n: break
+        off = src[i] | (src[i + 1] << 8); i += 2
+        ml = tok & 15
+        if ml == 15:
+            while True:
+                b = src[i]; i += 1; ml += b
+                if b != 255: break
+        ml += 4
+        start = len(dst) - off
+        if off <= 0 or start < 0: raise ValueError("bad lz4 offset")
+        if off >= ml:
+            dst += dst[start:start + ml]
+        else:
+            for k in range(ml): dst.append(dst[start + k])
+    if len(dst) != size: raise ValueError("lz4 size mismatch")
+    return bytes(dst)
+
+
+def lz4_literals(data):
+    """A valid LZ4 block holding everything as literals: bigger, but Zen reads it
+    fine and compresses it properly the next time it saves."""
+    n = len(data)
+    out = bytearray()
+    if n < 15:
+        out.append(n << 4)
+    else:
+        out.append(0xF0)
+        rest = n - 15
+        while rest >= 255:
+            out.append(255); rest -= 255
+        out.append(rest)
+    out += data
+    return bytes(out)
+
+
+def read_mozlz4(path):
+    raw = path.read_bytes()
+    if raw[:8] != MAGIC: raise ValueError(f"{path} is not mozlz4")
+    size = int.from_bytes(raw[8:12], "little")
+    return json.loads(lz4_decompress(raw[12:], size))
+
+
+def write_mozlz4(path, obj):
+    data = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode()
+    tmp = path.with_name(path.name + ".skyytmp")
+    tmp.write_bytes(MAGIC + len(data).to_bytes(4, "little") + lz4_literals(data))
+    read_mozlz4(tmp)  # reads back, or raises before anything is replaced
+    os.replace(tmp, path)
+
+
+# --- themes -----------------------------------------------------------------------
+def theme_for(value):
+    if isinstance(value, dict):
+        return value
+    colours = [c for c in value if isinstance(c, str) and c.startswith("#")]
+    if not colours: raise ValueError(f"no colours in {value!r}")
+    dots = []
+    for k, c in enumerate(colours):
+        # the same fields Zen saves for a custom colour it was given
+        dots.append({"c": c, "isCustom": True, "algorithm": "floating", "isPrimary": k == 0,
+                     "lightness": 50, "position": None, "type": None})
+    return {"type": "gradient", "gradientColors": dots, "opacity": 0.5, "texture": 0}
+
+
+def profiles():
+    ini = configparser.ConfigParser()
+    ini.read(ZEN / "profiles.ini")
+    for s in ini.sections():
+        if not s.startswith("Profile") or "Path" not in ini[s]: continue
+        p = ini[s]["Path"]
+        d = ZEN / p if ini[s].get("IsRelative", "1") == "1" else Path(p)
+        if (d / "zen-sessions.jsonlz4").is_file(): yield d
+
+
+def zen_running():
+    return subprocess.run(["pgrep", "-x", "zen-bin"], capture_output=True).returncode == 0
+
+
+def backup(path, profile):
+    BACKUPS.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y-%m-%d_%H%M%S")
+    shutil.copy2(path, BACKUPS / f"{profile.name}-zen-sessions-{stamp}.jsonlz4")
+    old = sorted(BACKUPS.glob(f"{profile.name}-zen-sessions-*.jsonlz4"))
+    for f in old[:-5]: f.unlink()
+
+
+def set_accent(prof, accent):
+    """zen.theme.accent-color in prefs.js (Zen closed, so it isn't rewritten)."""
+    prefs = prof / "prefs.js"
+    if not prefs.is_file(): return False
+    key = 'user_pref("zen.theme.accent-color", '
+    lines = prefs.read_text().splitlines(keepends=True)
+    kept = [l for l in lines if not l.startswith(key)]
+    if accent != "AccentColor":  # the default: no line at all
+        kept.append(f'{key}{json.dumps(accent)});\n')
+    if kept == lines: return False
+    tmp = prefs.with_name("prefs.js.skyytmp")
+    tmp.write_text("".join(kept))
+    os.replace(tmp, prefs)
+    return True
+
+
+def apply(conf_path):
+    conf = json.loads(Path(conf_path).read_text())
+    wanted = {name: theme_for(v) for name, v in conf.get("spaces", {}).items()}
+    accent = conf.get("accent")
+    if accent is not None and not (accent == "AccentColor" or
+                                   (len(accent) == 7 and accent[0] == "#" and
+                                    all(c in "0123456789abcdefABCDEF" for c in accent[1:]))):
+        raise ValueError(f"bad accent {accent!r}")
+    if zen_running():
+        print("skyyzentheme: Zen is running; close it first", file=sys.stderr)
+        return 3
+    for prof in profiles():
+        path = prof / "zen-sessions.jsonlz4"
+        data = read_mozlz4(path)
+        changed = []
+        for space in data.get("spaces", []):
+            theme = wanted.get(space.get("name"), wanted.get("*"))
+            if theme is not None and space.get("theme") != theme:
+                space["theme"] = json.loads(json.dumps(theme))
+                changed.append(space.get("name"))
+        if changed:
+            backup(path, prof)
+            write_mozlz4(path, data)
+            print(f"{prof.name}: {', '.join(changed)}")
+        if accent is not None and set_accent(prof, accent):
+            print(f"{prof.name}: accent {accent}")
+    return 0
+
+
+def dump():
+    for prof in profiles():
+        data = read_mozlz4(prof / "zen-sessions.jsonlz4")
+        print(json.dumps({"spaces": {s.get("name"): s.get("theme") for s in data.get("spaces", [])}}, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 2 and sys.argv[1] == "--dump":
+        sys.exit(dump())
+    if len(sys.argv) == 2 and not sys.argv[1].startswith("-"):
+        sys.exit(apply(sys.argv[1]))
+    print(__doc__.strip(), file=sys.stderr)
+    sys.exit(1)

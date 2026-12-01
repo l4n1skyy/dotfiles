@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Ui
+import "../../Ui/PixelIcons.js" as PixelIcons
 import qs.Commons
 
 // skyypomoru: pomoru's mode and time left, next to the clock.
@@ -94,8 +95,22 @@ BarWidget {
     anchors.verticalCenter: parent.verticalCenter
     spacing: Style.space(8)
 
+    // The mode glyph as a pixel icon (Ui/PixelIcons.js) when it has one.
+    PixelText {
+      id: pixelLabel
+      readonly property var parts: PixelIcons.segments(label.text)
+      visible: parts !== null
+      anchors.verticalCenter: parent.verticalCenter
+      segments: parts || []
+      axisY: root.bar && root.bar.pixelAxisY !== undefined ? root.bar.pixelAxisY : NaN
+      color: label.color
+      fontFamily: label.font.family
+      fontSize: label.font.pixelSize
+    }
+
     Text {
       id: label
+      visible: pixelLabel.parts === null
       anchors.verticalCenter: parent.verticalCenter
       textFormat: Text.PlainText
       text: root.glyph + " " + (root.remaining || "--:--")

@@ -1,0 +1,184 @@
+{
+  "spaces": {
+    "Default": {
+      "type": "gradient",
+      "gradientColors": [
+        {
+          "c": [
+            28,
+            28,
+            28
+          ],
+          "isCustom": false,
+          "algorithm": "floating",
+          "isPrimary": true,
+          "lightness": 11,
+          "position": {
+            "x": 202,
+            "y": 180
+          },
+          "type": "explicit-black-white"
+        }
+      ],
+      "opacity": 0.5,
+      "texture": 0
+    },
+    "42kl": {
+      "type": "gradient",
+      "gradientColors": [
+        {
+          "c": [
+            24,
+            27,
+            25
+          ],
+          "isCustom": false,
+          "algorithm": "floating",
+          "isPrimary": true,
+          "lightness": "10",
+          "position": {
+            "x": 53,
+            "y": 307
+          },
+          "type": "explicit-lightness"
+        }
+      ],
+      "opacity": 0.586,
+      "texture": 0
+    },
+    "Uni": {
+      "type": "gradient",
+      "gradientColors": [
+        {
+          "c": [
+            47,
+            51,
+            55
+          ],
+          "isCustom": false,
+          "algorithm": "analogous",
+          "isPrimary": true,
+          "lightness": "20",
+          "position": {
+            "x": 30,
+            "y": 80
+          },
+          "type": "explicit-lightness"
+        },
+        {
+          "c": [
+            50,
+            47,
+            55
+          ],
+          "isCustom": false,
+          "algorithm": "analogous",
+          "isPrimary": false,
+          "lightness": "20",
+          "position": {
+            "x": 159,
+            "y": 1
+          },
+          "type": "explicit-lightness"
+        },
+        {
+          "c": [
+            47,
+            55,
+            53
+          ],
+          "isCustom": false,
+          "algorithm": "analogous",
+          "isPrimary": false,
+          "lightness": "20",
+          "position": {
+            "x": 7,
+            "y": 230
+          },
+          "type": "explicit-lightness"
+        }
+      ],
+      "opacity": 0.5,
+      "texture": 0
+    },
+    "Guitar": {
+      "type": "gradient",
+      "gradientColors": [
+        {
+          "c": [
+            128,
+            73,
+            25
+          ],
+          "isCustom": false,
+          "algorithm": "floating",
+          "isPrimary": true,
+          "lightness": "30",
+          "position": {
+            "x": 237,
+            "y": 210
+          },
+          "type": "explicit-lightness"
+        }
+      ],
+      "opacity": 0.5,
+      "texture": 0
+    },
+    "pc-cust": {
+      "type": "gradient",
+      "gradientColors": [
+        {
+          "c": [
+            38,
+            81,
+            90
+          ],
+          "isCustom": false,
+          "algorithm": "analogous",
+          "isPrimary": true,
+          "lightness": "25",
+          "position": {
+            "x": 67,
+            "y": 159
+          },
+          "type": "explicit-lightness"
+        },
+        {
+          "c": [
+            38,
+            38,
+            90
+          ],
+          "isCustom": false,
+          "algorithm": "analogous",
+          "isPrimary": false,
+          "lightness": "25",
+          "position": {
+            "x": 122,
+            "y": 80
+          },
+          "type": "explicit-lightness"
+        },
+        {
+          "c": [
+            37,
+            90,
+            56
+          ],
+          "isCustom": false,
+          "algorithm": "analogous",
+          "isPrimary": false,
+          "lightness": "25",
+          "position": {
+            "x": 92,
+            "y": 252
+          },
+          "type": "explicit-lightness"
+        }
+      ],
+      "opacity": 0.5,
+      "texture": 0
+    }
+  },
+  "accent": "AccentColor"
+}

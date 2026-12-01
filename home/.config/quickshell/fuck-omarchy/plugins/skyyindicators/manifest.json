@@ -32,6 +32,11 @@
             "description": "Voice typing status"
           },
           {
+            "value": "Screenshot",
+            "label": "Screenshot",
+            "description": "Screenshot of the whole screen"
+          },
+          {
             "value": "ScreenRecording",
             "label": "Screen recording",
             "description": "GPU screen recorder status"

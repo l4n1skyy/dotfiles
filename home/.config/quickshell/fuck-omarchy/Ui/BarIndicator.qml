@@ -46,6 +46,6 @@ BarIconButton {
   fontSize: Style.font.caption
   horizontalMargin: 5
   verticalPadding: 5
-  fixedWidth: vertical ? -1 : Style.bar.statusSlot
+  fixedWidth: vertical ? -1 : (glyphIsPixel && !isNaN(pixelIconPad) ? glyphPaintedWidth + 2 * pixelIconPad : Style.bar.statusSlot)
   fixedHeight: vertical ? Style.bar.statusSlot : -1
 }

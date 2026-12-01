@@ -33,6 +33,18 @@ BarWidget {
   readonly property int animationDuration: 600
   property real revealProgress: expanded ? 1 : 0
   readonly property real revealExtent: drawerExtent * revealProgress
+  // The closed drawer's room (at the start, before the chevron) is empty on a
+  // vertical bar: a tiled bar starts this module's tile after it.
+  readonly property real tileLeadingSpace: vertical ? drawerExtent - revealExtent : 0
+  // Top/bottom bar: the drop-down list of tray icons under the arrow.
+  property bool drawerOpen: false
+  // The theme's pixel-art tiles frame the drop-down too: edge to edge, the
+  // card's own fill (popup-fill), no accent line.
+  readonly property var popupPixelLook: {
+    var look = root.bar ? root.bar.tileLook : null
+    if (!look) return null
+    return Object.assign({}, look, { inset: 0, insetY: 0, fill: look.popupFill, accent: null })
+  }
 
   // Submenu drill-down state. QsMenuEntry.display() renders a *platform* menu,
   // which Quickshell refuses unless the shell root sets `//@ pragma
@@ -113,6 +125,23 @@ BarWidget {
   function close() {
     managePopupOpen = false
     trayMenuOpen = false
+    drawerOpen = false
+  }
+
+  function itemName(item) {
+    var t = String(item.title || "").trim()
+    if (t) return t
+    var tt = String(item.tooltipTitle || "").trim()
+    if (tt) return tt
+    var id = String(item.id || "")
+    var slash = id.lastIndexOf("/")
+    return slash !== -1 ? id.substring(slash + 1) : (id || "Unknown")
+  }
+
+  // From the drop-down: close it, then show the item's menu under the arrow.
+  function openTrayMenuFromDrawer(item) {
+    drawerOpen = false
+    openTrayMenu(item, root, { x: root.width / 2, y: root.height })
   }
 
   function openTrayMenu(item, anchorItem, mouse) {
@@ -229,79 +258,41 @@ BarWidget {
   Component {
     id: horizontalTray
 
+    // A top/bottom bar: one arrow button, with the tray icons in a drop-down
+    // list under it (click), not a drawer sliding out to the left. Pinned icons
+    // still sit in the bar, right of the arrow.
     Item {
       id: horizontalTrayRoot
 
       readonly property int pinnedWidth: pinnedRow.implicitWidth
-      readonly property int drawerBlockWidth: root.allItems.length > 0 ? expandIcon.implicitWidth + root.drawerExtent : 0
+      readonly property int arrowWidth: root.allItems.length > 0 ? expandIcon.implicitWidth : 0
 
-      implicitWidth: pinnedWidth + drawerBlockWidth
+      implicitWidth: arrowWidth + pinnedWidth
       implicitHeight: root.barSize
 
-      // Mask out the empty area the collapsed drawer reserves for its slide-in,
-      // so hovering it doesn't trigger expand and clicks pass through.
-      containmentMask: QtObject {
-        function contains(point: point): bool {
-          if (point.y < 0 || point.y > horizontalTrayRoot.height) return false
-          // Drawer reveals leftward; chevron sits at the right end when collapsed
-          // and slides left as it opens. The visible region starts at the chevron.
-          var chevronX = root.drawerExtent - root.revealExtent
-          if (point.x >= chevronX && point.x <= horizontalTrayRoot.drawerBlockWidth) return true
-          // Pinned items, placed to the right of the drawer block.
-          var pinnedStart = horizontalTrayRoot.drawerBlockWidth
-          return point.x >= pinnedStart && point.x <= horizontalTrayRoot.implicitWidth
-        }
-      }
-
-      Item {
-        id: drawerArea
-        x: 0
-        width: horizontalTrayRoot.drawerBlockWidth
-        height: root.barSize
+      BarIconButton {
+        id: expandIcon
         visible: root.allItems.length > 0
-
-        HoverHandler {
-          onHoveredChanged: root.expanded = hovered
-        }
-
-        BarIconButton {
-          id: expandIcon
-          bar: root.bar
-          width: implicitWidth
-          height: implicitHeight
-          x: root.drawerExtent - root.revealExtent
-          text: "\uf053"
-          onPressed: function(button) {
-            if (button === Qt.RightButton) root.managePopupOpen = !root.managePopupOpen
-          }
-        }
-
-        Item {
-          id: trayClip
-          x: expandIcon.width
-          anchors.verticalCenter: parent.verticalCenter
-          width: root.drawerExtent
-          height: root.barSize
-          clip: true
-
-          Row {
-            id: trayIcons
-            x: root.drawerExtent - root.revealExtent
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: root.trayItemGap
-            layer.enabled: true
-
-            Repeater {
-              model: root.drawerItems
-              TrayItem {}
-            }
+        bar: root.bar
+        width: implicitWidth
+        height: implicitHeight
+        // chevron down, up while the list is open
+        text: root.drawerOpen ? "\uf077" : "\uf078"
+        tooltipText: root.drawerOpen ? "" : "Tray"
+        onPressed: function(button) {
+          if (button === Qt.RightButton) {
+            root.drawerOpen = false
+            root.managePopupOpen = !root.managePopupOpen
+          } else {
+            root.managePopupOpen = false
+            root.drawerOpen = !root.drawerOpen
           }
         }
       }
 
       Row {
         id: pinnedRow
-        x: drawerArea.x + horizontalTrayRoot.drawerBlockWidth
+        x: horizontalTrayRoot.arrowWidth
         anchors.verticalCenter: parent.verticalCenter
         spacing: root.trayItemGap
         leftPadding: root.pinnedItems.length > 0 && root.allItems.length > 0 ? root.trayJoinGap : 0
@@ -508,6 +499,104 @@ BarWidget {
             iconSize: Style.font.bodySmall
             fontSize: Style.font.bodySmall
             onClicked: root.toggleHide(rowRoot.itemId)
+          }
+        }
+      }
+    }
+  }
+
+  PopupCard {
+    id: drawerPopup
+    anchorItem: root
+    owner: root
+    bar: root.bar
+    open: root.drawerOpen && !root.vertical
+    padding: Style.space(6)
+    pixelLook: root.popupPixelLook
+    contentWidth: drawerPopup.fittedContentWidth(Style.space(220))
+    contentHeight: drawerPopup.fittedContentHeight(drawerColumn.implicitHeight, Style.space(420))
+
+    Column {
+      id: drawerColumn
+      anchors.fill: parent
+      spacing: 0
+
+      Text {
+        visible: root.drawerItems.length === 0
+        text: "No other tray icons."
+        color: Qt.darker(root.foreground, 1.5)
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.bodySmall
+        font.italic: true
+        topPadding: Style.space(4)
+        bottomPadding: Style.space(4)
+      }
+
+      Repeater {
+        model: root.drawerItems
+
+        Rectangle {
+          id: drawerRow
+          required property var modelData
+          width: drawerColumn.width
+          implicitHeight: Style.space(28)
+          height: implicitHeight
+          readonly property var look: root.popupPixelLook
+          color: !drawerRowMouse.containsMouse ? "transparent"
+            : look ? look.shade[0] : Commons.Colors.menu.selectedBackground
+
+          // Pixel look: a gold marker down the hovered row's left edge.
+          Rectangle {
+            visible: drawerRow.look !== null && drawerRowMouse.containsMouse
+            width: drawerRow.look ? drawerRow.look.pixel : 0
+            height: parent.height
+            color: drawerRow.look && drawerRow.look.studs.length ? drawerRow.look.studs[0] : "transparent"
+            antialiasing: false
+          }
+
+          TrayIcon {
+            id: drawerRowIcon
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.leftMargin: Style.space(8)
+            width: 16
+            height: 16
+            icon: drawerRow.modelData.icon
+          }
+
+          Text {
+            textFormat: Text.PlainText
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: drawerRowIcon.right
+            anchors.leftMargin: Style.space(10)
+            anchors.right: parent.right
+            anchors.rightMargin: Style.space(8)
+            text: root.itemName(drawerRow.modelData)
+            color: drawerRowMouse.containsMouse && !drawerRow.look ? Commons.Colors.menu.selectedText : root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+            elide: Text.ElideRight
+          }
+
+          MouseArea {
+            id: drawerRowMouse
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: function(mouse) {
+              var item = drawerRow.modelData
+              if (mouse.button === Qt.RightButton || (mouse.button === Qt.LeftButton && item.onlyMenu)) {
+                root.openTrayMenuFromDrawer(item)
+              } else if (mouse.button === Qt.MiddleButton) {
+                item.secondaryActivate()
+                root.drawerOpen = false
+              } else {
+                item.activate()
+                root.drawerOpen = false
+              }
+            }
+            onWheel: function(wheel) { drawerRow.modelData.scroll(wheel.angleDelta.y, false) }
           }
         }
       }

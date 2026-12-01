@@ -17,7 +17,8 @@ WidgetButton {
   labelVisible: false
   hasVisualContent: text !== "" || iconComponent !== null
   fontSize: Style.bar.iconFont
-  fixedWidth: vertical ? -1 : slotSize
+  readonly property bool glyphIsPixel: glyph.visible && glyph.pixelSegments !== null
+  fixedWidth: vertical ? -1 : (glyphIsPixel && !isNaN(pixelIconPad) ? glyph.tightWidth + 2 * pixelIconPad : slotSize)
   fixedHeight: vertical ? slotSize : -1
 
   Item {
@@ -36,6 +37,7 @@ WidgetButton {
       color: root.active && root.useActiveColor ? root.activeColor : root.foreground
       rotation: root.textRotation
       debugBounds: root.debugOpticalBounds
+      axisY: root.pixelAxisY
     }
 
     Loader {
