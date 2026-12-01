@@ -30,6 +30,7 @@ hl.config({
     },
     groupbar = {
       height = 10,
+      gaps_out = 2, -- 3 screen px (one art pixel) between the tabs and the frame
     },
   },
   decoration = {
