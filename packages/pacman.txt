@@ -84,6 +84,7 @@ libreoffice-fresh
 libsecret
 libva-nvidia-driver
 libvips
+libxml2-legacy
 libyaml
 limine
 linux-cachyos-bore
