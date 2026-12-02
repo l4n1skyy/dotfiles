@@ -6,6 +6,7 @@ set -euo pipefail
 
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/Shared/03_AREAS/_DOTFILES}"
 CONF="$DOTFILES_DIR/dotfiles.conf"
+LOCAL_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/skyydotfiles/local.conf"   # extra directives, never published
 FUCK_OMARCHY_PATH="${FUCK_OMARCHY_PATH:-$HOME/.local/share/fuck-omarchy}"
 AREAS=(home root packages)
 
@@ -90,7 +91,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
         set)        read -r k v <<<"$rest"; OPT[$k]="$v" ;;
         *)          warn "dotfiles.conf:$lineno: unknown directive '$key' (ignored)" ;;
     esac
-done < "$CONF"
+done < <(cat "$CONF"; [[ -f "$LOCAL_CONF" ]] && { echo; cat "$LOCAL_CONF"; })
 
 # --- STAGE: build a fresh copy in a temp folder --------------------------------
 STAGE="$(mktemp -d)"
