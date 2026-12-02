@@ -1,0 +1,10 @@
+/* Sekiro: sent bubbles in deep vermilion, gold outlines, washi text on top. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background-message-bubble-sent: #5a221c !important;
+    --color-message-bubble-outgoing: #5a221c !important;
+    --color-text-on-accent: #f6ede0 !important;
+    --color-outline: #6b573a !important;
+    --color-gradient: linear-gradient(190deg, #8c2c22 0%, #c8402f 100%) !important;
+  }
+}

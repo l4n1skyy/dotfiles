@@ -11,7 +11,8 @@
 #   obsidian.css  the vault snippet skyytheme.css (Obsidian's own theme stays;
 #                 its --skyy-dash-* colours also colour the dataviewjs views)
 #   skyydb.json   colours for skyydb, copied to ~/.config/skyydb/palette.json
-#                 (none = skyydb's own Mocha); skyydb-logo.png its top-bar logo
+#                 (none = made from colors.toml); skyydb-logo.png its top-bar
+#                 logo (none = skyydb's own, shaded in the theme's colours)
 #   gnome-accent  GTK/libadwaita accent colour name (blue, red, ...)
 #   zen.json      colours for every Zen workspace (see skyyzentheme)
 #   fetch-logo.txt  the logo of fetch (~/.local/bin/fetch), ~/.config/fetch/logo.txt
@@ -25,9 +26,9 @@
 # (templates in ~/.config/fuck-omarchy/themed/).
 # and a boot/ folder: look.conf + the pictures of the Limine menu, the Plymouth
 # splash, the SDDM login and the lock screen (see skyybootlook).
-# Whatever a theme doesn't ship comes from solitude-custom, the saved everyday
-# look. So only a theme with its own files (blasphemous) changes these; every
-# other theme gets the usual look.
+# Whatever a theme doesn't ship comes from ~/.config/fuck-omarchy/theme-defaults/,
+# the saved everyday look. So only a theme with its own files (blasphemous,
+# sekiro, elden-ring) changes these; every other theme gets the usual look.
 #
 # When it shows: Vesktop, Obsidian and the lock screen right away, skyydb on a
 # page reload, Beeper on its next start or Ctrl+Shift+Alt+R, Pear on its next
@@ -44,11 +45,12 @@
 #                           while Pear is closed: it rewrites its config from
 #                           memory). skyyytmusic runs this before it starts Pear.
 # skyyapptheme zen          only Zen (waits in the background while it runs)
+# skyyapptheme skyydb       only skyydb
 
 theme="$HOME/.local/state/fuck-omarchy/current/theme/apps"
-default="$HOME/.config/fuck-omarchy/themes/solitude-custom/apps"
+default="$HOME/.config/fuck-omarchy/theme-defaults/apps"
 theme_boot="$HOME/.local/state/fuck-omarchy/current/theme/boot"
-default_boot="$HOME/.config/fuck-omarchy/themes/solitude-custom/boot"
+default_boot="$HOME/.config/fuck-omarchy/theme-defaults/boot"
 boot_stage="$HOME/.local/state/skyyapptheme/boot"   # the lock screen reads this
 boot_helper=/usr/local/bin/skyybootlook
 skyydb_palette="$HOME/.config/skyydb/palette.json"
@@ -165,6 +167,38 @@ pear_config() {
   rm -f "$tmp"
 }
 
+# skyydb follows every theme: the theme's own apps/skyydb.json, else the one the
+# fork's template step makes from colors.toml (themed/skyydb.json.tpl). The logo
+# is the theme's skyydb-logo.png, else skyydb's own shaded in the theme's colours.
+# skyydb reads both on every page: a reload shows them.
+skyydb_look() {
+  local src logo own colors a b size
+  src=$(pick skyydb.json)
+  [[ -n $src ]] || src="$HOME/.local/state/fuck-omarchy/current/theme/skyydb.json"
+  if [[ ! -f $src ]]; then   # no colors.toml: skyydb's own look
+    rm -f "$skyydb_palette" "${skyydb_palette%/*}/logo.png"
+    return 0
+  fi
+  mkdir -p "${skyydb_palette%/*}"
+  write_in_place "$skyydb_palette" <"$src"
+
+  logo="${skyydb_palette%/*}/logo.png"
+  own=$(pick skyydb-logo.png)
+  if [[ -n $own ]]; then
+    cp "$own" "$logo"
+    return 0
+  fi
+  own="$(dirname "$(readlink -f "$HOME/.local/bin/desktop/skyydb")")/../static/logo-small.png"
+  colors="$HOME/.local/state/fuck-omarchy/current/theme/colors.toml"
+  a=$(fuck-omarchy-theme-color --file "$colors" accent 2>/dev/null)
+  b=$(fuck-omarchy-theme-color --file "$colors" foreground 2>/dev/null)
+  if [[ -f $own && -n $a && -n $b ]] && size=$(magick identify -format '%hx%w' "$own") &&
+    magick "$own" \( -size "$size" "gradient:$b-$a" -rotate -90 \) -compose In -composite "$logo"; then
+    return 0
+  fi
+  rm -f "$logo"
+}
+
 apply() {
   local src vault accent
 
@@ -220,21 +254,7 @@ apply() {
     } | write_in_place "$HOME/.config/fetch/config"
   fi
 
-  # skyydb: palette file (and logo), or none for its own Mocha and logo
-  src=$(pick skyydb.json)
-  if [[ -n $src ]]; then
-    mkdir -p "${skyydb_palette%/*}"
-    write_in_place "$skyydb_palette" <"$src"
-  else
-    rm -f "$skyydb_palette"
-  fi
-  src=$(pick skyydb-logo.png)
-  if [[ -n $src ]]; then
-    mkdir -p "${skyydb_palette%/*}"
-    cp "$src" "${skyydb_palette%/*}/logo.png"
-  else
-    rm -f "${skyydb_palette%/*}/logo.png"
-  fi
+  skyydb_look
 
   # Obsidian: a snippet in every vault, switched on in appearance.json
   src=$(pick obsidian.css)
@@ -258,6 +278,7 @@ case ${1:-} in
   pear-config) pear_config ;;
   boot) boot ;;
   zen) zen ;;
+  skyydb) skyydb_look ;;
   "") apply; zen; boot ;;
-  *) echo "usage: skyyapptheme [boot|pear-config|zen]" >&2; exit 1 ;;
+  *) echo "usage: skyyapptheme [boot|pear-config|zen|skyydb]" >&2; exit 1 ;;
 esac

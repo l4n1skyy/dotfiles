@@ -1,68 +1,64 @@
 /* ==========================================
-   RUNESCAPE QUILL 8 FONT (added 2026-11-22)
-   Quill 8 (~/.local/share/fonts/runescape, from RuneStar) is drawn on a 16px
-   pixel grid, so text is 16px everywhere: only 16px (and 32px) is sharp.
-   Vesktop's zoom is exactly 80% (set in sessionData/Preferences), which with the
-   desktop's 125% scaling makes 1px here = 1 screen pixel; Ctrl+-/= or Ctrl+0
-   would move it off the grid and blur the text.
-   Characters Quill lacks fall back to Cozette (13px grid) and, for Chinese/
-   Japanese/Korean, Zpix (12px grid), each scaled onto its own grid. Code keeps
-   the theme's monospace font. One weight only: no fake bold.
+   COZETTE FONT (replaced RuneScape Quill 8 on 2026-12-02)
+   20px like Beeper, 25px lines (a whole 30 screen pixels at Vesktop's 80% zoom
+   on the 150% screen). CozetteVector is only pixel-exact at 13 or 26 screen
+   pixels, so this is slightly soft; --skyy-size below is the one to change.
+   Chinese/Japanese/Korean fall back to Zpix (12px grid) scaled to match.
+   Code keeps the theme's monospace font. One weight only: no fake bold.
    ========================================== */
 @font-face {
-  font-family: "skyy-cozette16";
-  src: local("CozetteVector");
-  size-adjust: 81.25%; /* 16px -> 13px */
-}
-@font-face {
-  font-family: "skyy-zpix16";
+  font-family: "skyy-zpix";
   src: local("Zpix");
-  size-adjust: 75%; /* 16px -> 12px */
+  size-adjust: 92.3077%; /* 13px grid -> 12px */
   unicode-range: U+1100-11FF, U+2E80-2FFF, U+3000-30FF, U+3100-9FFF, U+A960-A97F, U+AC00-D7FF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FFFF;
 }
+:root {
+  --skyy-size: 20px;
+  --skyy-line: 25px;
+}
 body {
-  --font: "RuneScape Quill 8" !important;
+  --font: "CozetteVector" !important;
   letter-spacing: 0 !important;
 }
 :where(body, body *:not(code):not(pre):not(code *):not(pre *)) {
-  font-family: "RuneScape Quill 8", "skyy-zpix16", "skyy-cozette16", "Noto Color Emoji", sans-serif !important;
-  font-size: 16px !important;
-  line-height: 20px !important;
+  font-family: "CozetteVector", "skyy-zpix", "Noto Color Emoji", sans-serif !important;
+  font-size: var(--skyy-size) !important;
+  line-height: var(--skyy-line) !important;
   font-synthesis: none !important;
   letter-spacing: 0 !important;
 }
 
 /* skyytheme:start (skyyapptheme writes this block on theme switch, don't edit) */
-/* Blasphemous colours on top of system24 (QuickCSS loads after the theme, so these win). */
+/* Elden Ring colours on top of system24 (QuickCSS loads after the theme, so these win). */
 :root {
-  --text-0: #14110f;
-  --text-1: #f2e8d2;
-  --text-2: #e8dcc3;
-  --text-3: #d8c8aa;
-  --text-4: #a08d78;
-  --text-5: #6e5d50;
+  --text-0: #0d1120;
+  --text-1: #f4ecd4;
+  --text-2: #e8dfc6;
+  --text-3: #ddd3b8;
+  --text-4: #aca490;
+  --text-5: #505670;
 
-  --bg-1: #3b2a24;
-  --bg-2: #2a201c;
-  --bg-3: #1a1513;
-  --bg-4: #14110f;
-  --hover: rgb(201 164 92 / 0.08);
-  --active: rgb(201 164 92 / 0.16);
-  --active-2: rgb(201 164 92 / 0.24);
+  --bg-1: #2f3048;
+  --bg-2: #1c2236;
+  --bg-3: #111524;
+  --bg-4: #0d1120;
+  --hover: rgb(138 159 203 / 0.08);
+  --active: rgb(138 159 203 / 0.16);
+  --active-2: rgb(138 159 203 / 0.24);
 
-  --accent-1: #e0525a;
-  --accent-2: #c4363f;
-  --accent-3: #b0303a;
-  --accent-4: #c4363f;
-  --accent-5: #8e2a30;
-  --accent-new: #e0525a;
-  --border-hover: #c9a45c;
-  --label-color: #a08d78;
+  --accent-1: #c3d0ec;
+  --accent-2: #a9bbe0;
+  --accent-3: #8a9fcb;
+  --accent-4: #768bb8;
+  --accent-5: #5c6f9c;
+  --accent-new: #cf5a4c;
+  --border-hover: #8a9fcb;
+  --label-color: #aca490;
 
-  --red-1: #f06a70; --red-2: #e0525a; --red-3: #c4363f; --red-4: #b0303a; --red-5: #8e2a30;
-  --green-1: #bccb8a; --green-2: #a9b878; --green-3: #8c9a5e; --green-4: #77854e; --green-5: #627040;
-  --blue-1: #9cbec8; --blue-2: #84aab5; --blue-3: #6f9cab; --blue-4: #5f8794; --blue-5: #4e7280;
-  --yellow-1: #efd296; --yellow-2: #e3c27e; --yellow-3: #c9a45c; --yellow-4: #b08d4a; --yellow-5: #94763c;
-  --purple-1: #d08fac; --purple-2: #c07a9a; --purple-3: #9c5577; --purple-4: #864866; --purple-5: #6f3b54;
+  --red-1: #df7264; --red-2: #cf5a4c; --red-3: #a8403a; --red-4: #9c3a35; --red-5: #7c2e2a;
+  --green-1: #a9c295; --green-2: #92ae7e; --green-3: #6f8f62; --green-4: #5d7c52; --green-5: #4c6743;
+  --blue-1: #a3bcee; --blue-2: #84a4e4; --blue-3: #6c8ed4; --blue-4: #5577c0; --blue-5: #4461a0;
+  --yellow-1: #f3dfa2; --yellow-2: #e8cc7e; --yellow-3: #c9a655; --yellow-4: #ac8c46; --yellow-5: #96793a;
+  --purple-1: #c6ade0; --purple-2: #b093d0; --purple-3: #8a6fae; --purple-4: #745c94; --purple-5: #5d4978;
 }
 /* skyytheme:end */

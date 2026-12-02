@@ -1,0 +1,32 @@
+/* Sekiro colours on top of system24 (QuickCSS loads after the theme, so these win). */
+:root {
+  --text-0: #121318;
+  --text-1: #f6ede0;
+  --text-2: #ebe0cf;
+  --text-3: #ddd0bd;
+  --text-4: #a29c94;
+  --text-5: #5c626f;
+
+  --bg-1: #3a2a2c;
+  --bg-2: #252831;
+  --bg-3: #171920;
+  --bg-4: #121318;
+  --hover: rgb(207 161 90 / 0.08);
+  --active: rgb(207 161 90 / 0.16);
+  --active-2: rgb(207 161 90 / 0.24);
+
+  --accent-1: #e8604a;
+  --accent-2: #c8402f;
+  --accent-3: #b23a2b;
+  --accent-4: #c8402f;
+  --accent-5: #8c2c22;
+  --accent-new: #e8604a;
+  --border-hover: #cfa15a;
+  --label-color: #a29c94;
+
+  --red-1: #f4785f; --red-2: #e8604a; --red-3: #c8402f; --red-4: #b23a2b; --red-5: #8c2c22;
+  --green-1: #b8c89c; --green-2: #a3b58a; --green-3: #869a72; --green-4: #72855f; --green-5: #5e704e;
+  --blue-1: #a3bdd0; --blue-2: #8aa7bd; --blue-3: #7391a8; --blue-4: #5f7b91; --blue-5: #4d667a;
+  --yellow-1: #f0d194; --yellow-2: #e6c07c; --yellow-3: #cfa15a; --yellow-4: #b38a48; --yellow-5: #977238;
+  --purple-1: #e6a0ac; --purple-2: #d88a98; --purple-3: #b0627a; --purple-4: #965066; --purple-5: #7a3e52;
+}

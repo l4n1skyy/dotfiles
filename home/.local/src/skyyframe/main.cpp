@@ -47,12 +47,22 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addConfigValueV2(PHANDLE, vars.outline);
     HyprlandAPI::addConfigValueV2(PHANDLE, vars.seed);
 
+    vars.smooth = makeShared<Config::Values::CIntValue>("plugin:skyyframe:smooth", "Blend the ramp across the frame with soft shading, not pixel rows (1/0)", 0, Config::Values::SIntValueOptions{.min = 0, .max = 1});
+    HyprlandAPI::addConfigValueV2(PHANDLE, vars.smooth);
+
     vars.tabs            = makeShared<Config::Values::CIntValue>("plugin:skyyframe:tabs", "Draw the group bar tabs as pixel art too (1/0)", 0, Config::Values::SIntValueOptions{.min = 0, .max = 1});
     vars.tabRampActive   = makeShared<Config::Values::CStringValue>("plugin:skyyframe:tab_ramp_active", "The shown window's tab, light to dark", "f2d898 e3c27e c9a45c 94763c 5c4c2e");
     vars.tabRampInactive = makeShared<Config::Values::CStringValue>("plugin:skyyframe:tab_ramp_inactive", "The other tabs, light to dark", "94763c 6b5530 4a3a26 2e241a 1c1610");
     HyprlandAPI::addConfigValueV2(PHANDLE, vars.tabs);
     HyprlandAPI::addConfigValueV2(PHANDLE, vars.tabRampActive);
     HyprlandAPI::addConfigValueV2(PHANDLE, vars.tabRampInactive);
+
+    vars.tabBlade        = makeShared<Config::Values::CIntValue>("plugin:skyyframe:tab_blade", "Draw the tabs as engraved blades (1/0)", 0, Config::Values::SIntValueOptions{.min = 0, .max = 1});
+    vars.tabRuneActive   = makeShared<Config::Values::CStringValue>("plugin:skyyframe:tab_rune_active", "Rune colour on the shown window's blade", "2a2314");
+    vars.tabRuneInactive = makeShared<Config::Values::CStringValue>("plugin:skyyframe:tab_rune_inactive", "Rune colour on the other blades", "6b5c39");
+    HyprlandAPI::addConfigValueV2(PHANDLE, vars.tabBlade);
+    HyprlandAPI::addConfigValueV2(PHANDLE, vars.tabRuneActive);
+    HyprlandAPI::addConfigValueV2(PHANDLE, vars.tabRuneInactive);
 
     HyprlandAPI::reloadConfig();
 

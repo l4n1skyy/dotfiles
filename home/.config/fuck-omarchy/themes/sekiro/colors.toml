@@ -1,0 +1,38 @@
+# Sekiro: night-ink black, washi paper text, the vermilion of the red moon and
+# the death kanji, temple gold, steel blue snow, bamboo green, sakura pink.
+mode = "dark"
+
+accent = "#c8402f"
+selection = "#3a2a2c"
+muted = "#505663"
+
+background = "#121318"
+dark_background = "#0d0e12"
+darker_background = "#08090c"
+lighter_background = "#1b1d24"
+
+foreground = "#ddd0bd"
+dark_foreground = "#727884"
+light_foreground = "#ebe0cf"
+bright_foreground = "#f6ede0"
+
+hyprland_active_border = "rgba(e8604aee) rgba(8c2c22ee)"
+hyprland_inactive_border = "rgba(353945aa)"
+active_border_color = "#c8402f"
+active_tab_background = "#8c2c22"
+
+red = "#c8402f"
+yellow = "#cfa15a"
+orange = "#d27c48"
+green = "#869a72"
+cyan = "#6f9a90"
+blue = "#6c8aa2"
+magenta = "#b0627a"
+brown = "#7a5238"
+
+bright_red = "#e8604a"
+bright_yellow = "#e6c07c"
+bright_green = "#a3b58a"
+bright_cyan = "#8fb8ac"
+bright_blue = "#8aa7bd"
+bright_magenta = "#d88a98"

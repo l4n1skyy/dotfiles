@@ -7,13 +7,13 @@ Pomodoro Slate & Lavender Theme
   /* ==========================================
      COLOR PALETTE - FROM UPLOADED IMAGE
      ========================================== */
-  --pomo-bg-deep: #0a0807;       /* Sidebar background (Darkest) */
-  --pomo-bg-base: #14110f;       /* Main chat background */
-  --pomo-bg-elevated: #1f1916;   /* Menus, chat input bar, received bubbles */
+  --pomo-bg-deep: #05070e;       /* Sidebar background (Darkest) */
+  --pomo-bg-base: #0d1120;       /* Main chat background */
+  --pomo-bg-elevated: #161b2c;   /* Menus, chat input bar, received bubbles */
   
-  --pomo-accent: #c4363f;        /* The lavender timer text (Badges, toggles) */
-  --pomo-text-main: #d8c8aa;     /* Clean off-white text */
-  --pomo-text-muted: #7d6b5c;    /* The bottom gray text (Sent bubbles, muted UI) */
+  --pomo-accent: #8a9fcb;        /* The lavender timer text (Badges, toggles) */
+  --pomo-text-main: #ddd3b8;     /* Clean off-white text */
+  --pomo-text-muted: #837d70;    /* The bottom gray text (Sent bubbles, muted UI) */
 }
 
 /* ==========================================
@@ -168,14 +168,14 @@ Pomodoro Slate & Lavender Theme
 }
 
 /* skyytheme:start (skyyapptheme writes this block on theme switch, don't edit) */
-/* Blasphemous: sent bubbles in deep blood red, gold outlines, parchment text on top. */
+/* Elden Ring: sent bubbles in dark bronze, gold outlines, parchment text on top. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-background-message-bubble-sent: #5a1f24 !important;
-    --color-message-bubble-outgoing: #5a1f24 !important;
-    --color-text-on-accent: #f2e8d2 !important;
-    --color-outline: #6b5a3a !important;
-    --color-gradient: linear-gradient(190deg, #8e2a30 0%, #c4363f 100%) !important;
+    --color-background-message-bubble-sent: #263150 !important;
+    --color-message-bubble-outgoing: #263150 !important;
+    --color-text-on-accent: #f4ecd4 !important;
+    --color-outline: #3d4a6e !important;
+    --color-gradient: linear-gradient(190deg, #232d48 0%, #46557c 100%) !important;
   }
 }
 /* skyytheme:end */

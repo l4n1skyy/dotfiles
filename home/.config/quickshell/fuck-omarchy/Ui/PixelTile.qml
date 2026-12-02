@@ -20,6 +20,9 @@ Item {
   // accent (or null), studs[] (may be empty) }
   property var look: null
   property string seed: ""
+  // A picture drawn over the whole item in place of the generated pieces.
+  property string art: ""
+  readonly property bool pictured: art !== "" && picture.status !== Image.Error
 
   readonly property real px: look ? look.pixel : 2
   readonly property int cols: look ? Math.floor(width / px) - 2 * look.inset : 0
@@ -75,7 +78,7 @@ Item {
   }
 
   function rebuild() {
-    if (!drawn) { pieces = []; return }
+    if (!drawn || pictured) { pieces = []; return }
     var L = look, C = cols, R = rows, s = seedNumber(seed)
     var out = []
     function rect(x, y, w, h, c) {
@@ -121,12 +124,22 @@ Item {
   function scheduleRebuild() { Qt.callLater(rebuild) }
   onLookChanged: scheduleRebuild()
   onSeedChanged: scheduleRebuild()
+  onPicturedChanged: scheduleRebuild()
   onColsChanged: scheduleRebuild()
   onRowsChanged: scheduleRebuild()
   onOriginXChanged: scheduleRebuild()
   onOriginYChanged: scheduleRebuild()
   onDrawnChanged: scheduleRebuild()
   Component.onCompleted: scheduleRebuild()
+
+  Image {
+    id: picture
+    anchors.fill: parent
+    visible: tile.pictured
+    source: tile.art
+    cache: false   // the path stays the same across theme switches
+    smooth: false
+  }
 
   Repeater {
     model: tile.visible ? tile.pieces : []

@@ -1,0 +1,67 @@
+/* Sekiro colours for the Catppuccin theme: its --ctp-* palette swapped for night-ink black,
+ * washi text, vermilion and gold. Only on while the fuck-omarchy theme is "sekiro". */
+body.theme-dark.theme-dark {
+  --ctp-rosewater: 235, 224, 207;
+  --ctp-flamingo: 217, 154, 143;
+  --ctp-pink: 216, 138, 152;
+  --ctp-mauve: 201, 119, 136;
+  --ctp-red: 232, 96, 74;
+  --ctp-maroon: 200, 64, 47;
+  --ctp-peach: 210, 124, 72;
+  --ctp-yellow: 230, 192, 124;
+  --ctp-green: 163, 181, 138;
+  --ctp-teal: 143, 184, 172;
+  --ctp-sky: 138, 167, 189;
+  --ctp-sapphire: 115, 145, 168;
+  --ctp-blue: 138, 167, 189;
+  --ctp-lavender: 207, 161, 90;
+  --ctp-text: 221, 208, 189;
+  --ctp-subtext1: 196, 184, 168;
+  --ctp-subtext0: 162, 156, 148;
+  --ctp-overlay2: 135, 140, 150;
+  --ctp-overlay1: 114, 120, 132;
+  --ctp-overlay0: 92, 98, 111;
+  --ctp-surface2: 68, 73, 86;
+  --ctp-surface1: 53, 57, 69;
+  --ctp-surface0: 37, 40, 49;
+  --ctp-base: 18, 19, 24;
+  --ctp-mantle: 13, 14, 18;
+  --ctp-crust: 8, 9, 12;
+  --hex-rosewater: #ebe0cf;
+  --hex-flamingo: #d99a8f;
+  --hex-pink: #d88a98;
+  --hex-mauve: #c97788;
+  --hex-red: #e8604a;
+  --hex-maroon: #c8402f;
+  --hex-peach: #d27c48;
+  --hex-yellow: #e6c07c;
+  --hex-green: #a3b58a;
+  --hex-teal: #8fb8ac;
+  --hex-sky: #8aa7bd;
+  --hex-sapphire: #7391a8;
+  --hex-blue: #8aa7bd;
+  --hex-lavender: #cfa15a;
+  --ctp-accent: 224, 84, 64; /* #e05440, vermilion, light enough for links */
+}
+
+/* The dataviewjs views (Today, This Week, Index, Favourites, Todoist) read these;
+   without them they keep their own purple. */
+body {
+  --skyy-dash-border: #c8402f;
+  --skyy-dash-title: #cfa15a;
+  --skyy-dash-date: #8aa7bd;
+  --skyy-dash-muted: #727884;
+  --skyy-dash-event: #c8402f;
+  --skyy-dash-soft: #ddd0bd;
+  --skyy-dash-time: #a29c94;
+  --skyy-dash-pill: #a29c94;
+  --skyy-dash-button: #e6c07c;
+  --skyy-dash-hover: #f6ede0;
+  --skyy-dash-text: #ddd0bd;
+  --skyy-dash-todo-today: #a3b58a;
+  --skyy-dash-todo-tasks: #8fb8ac;
+  --skyy-dash-todo-uni: #d27c48;
+  --skyy-dash-todo-42kl: #d88a98;
+  --skyy-dash-todo-scholarfisch: #e8604a;
+  --skyy-dash-todo-linux: #8aa7bd;
+}

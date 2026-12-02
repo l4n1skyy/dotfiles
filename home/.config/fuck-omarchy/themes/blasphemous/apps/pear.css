@@ -1,6 +1,6 @@
 /* Blasphemous for Pear Desktop (YouTube Music), used only while the fuck-omarchy theme is
  * "blasphemous" (the skyy-app-themes hook copies it to themes/skyytheme.css).
- * Same file as github-dark.css (see solitude-custom/apps/pear.css) with the palette swapped:
+ * Same file as github-dark.css (see theme-defaults/apps/pear.css) with the palette swapped:
  * warm black, parchment text, blood-red accent, gold hover tint. The --gh-* names are kept. */
 html:not(.style-scope)
 {

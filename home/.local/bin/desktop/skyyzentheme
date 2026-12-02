@@ -13,7 +13,7 @@ zen.json (in a theme's apps/ folder):
      "accent": "#rrggbb" or "AccentColor" (= the GTK accent, Zen's default)}
 <colours> is a list of hex colours, painted exactly as given (Zen's custom
 colours, a -30deg gradient), or a whole Zen theme object, used as is (how
-solitude-custom keeps the old look). A space that matches nothing is left alone.
+the everyday look in theme-defaults is kept). A space that matches nothing is left alone.
 With custom colours Zen takes its accent (selected things, icons) from the
 zen.theme.accent-color pref, darkened in dark mode; "accent" sets that pref.
 

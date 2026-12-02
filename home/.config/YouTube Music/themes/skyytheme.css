@@ -1,37 +1,37 @@
-/* Blasphemous for Pear Desktop (YouTube Music), used only while the fuck-omarchy theme is
- * "blasphemous" (the skyy-app-themes hook copies it to themes/skyytheme.css).
- * Same file as github-dark.css (see solitude-custom/apps/pear.css) with the palette swapped:
- * warm black, parchment text, blood-red accent, gold hover tint. The --gh-* names are kept. */
+/* Elden Ring for Pear Desktop (YouTube Music), used only while the fuck-omarchy theme is
+ * "elden-ring" (the skyy-app-themes hook copies it to themes/skyytheme.css).
+ * Same file as github-dark.css (see theme-defaults/apps/pear.css) with the palette swapped:
+ * night navy, parchment text, Erdtree-gold accent, gold hover tint. The --gh-* names are kept. */
 html:not(.style-scope)
 {
-  --gh-rosewater: #e8dcc3;
-  --gh-flamingo: #d9a08a;
-  --gh-pink: #c07a9a;
-  --gh-mauve: #9c5577;
-  --gh-red: #e0525a;
-  --gh-maroon: #c4363f;
-  --gh-peach: #d88a52;
-  --gh-yellow: #e3c27e;
-  --gh-green: #a9b878;
-  --gh-teal: #93bdb0;
-  --gh-sky: #84aab5;
-  --gh-sapphire: #6f9cab;
-  --gh-blue: #84aab5;
-  --gh-lavender: #e3c27e;
-  --gh-text: #d8c8aa;
-  --gh-subtext1: #c2b195;
-  --gh-subtext0: #a8977e;
-  --gh-overlay2: #8f7e6b;
-  --gh-overlay1: #7d6b5c;
-  --gh-overlay0: #6a5a4d;
-  --gh-surface2: #3b2f29;
-  --gh-surface1: #2a211d;
-  --gh-surface0: #1f1916;
-  --gh-base: #14110f;
-  --gh-mantle: #0f0c0b;
-  --gh-crust: #0a0807;
+  --gh-rosewater: #e8dfc6;
+  --gh-flamingo: #d6a68c;
+  --gh-pink: #b093d0;
+  --gh-mauve: #8a6fae;
+  --gh-red: #cf5a4c;
+  --gh-maroon: #a8403a;
+  --gh-peach: #cc7a3c;
+  --gh-yellow: #e8cc7e;
+  --gh-green: #92ae7e;
+  --gh-teal: #86bcbc;
+  --gh-sky: #84a4e4;
+  --gh-sapphire: #6c8ed4;
+  --gh-blue: #84a4e4;
+  --gh-lavender: #a9bbe0;
+  --gh-text: #ddd3b8;
+  --gh-subtext1: #c5bba2;
+  --gh-subtext0: #aca490;
+  --gh-overlay2: #8e887a;
+  --gh-overlay1: #837d70;
+  --gh-overlay0: #505670;
+  --gh-surface2: #2a3046;
+  --gh-surface1: #1c2236;
+  --gh-surface0: #161b2c;
+  --gh-base: #0d1120;
+  --gh-mantle: #090c17;
+  --gh-crust: #05070e;
 
-  --gh-accent: #d24a53; /* blood red */
+  --gh-accent: #a9bbe0; /* Erdtree gold */
 
   --unthemed-yet: inherit !important;
 
@@ -1945,8 +1945,8 @@ html:not(.style-scope), ytmusic-app {
   --ytmusic-search-bar-border-bauhaus: var(--gh-surface2) !important;
   --ytmusic-divider: var(--gh-surface1) !important;
   --ytmusic-guide-divider: var(--gh-surface1) !important;
-  --ytmusic-guide-hover: rgba(201, 164, 92, 0.10) !important;
-  --ytmusic-ten-percent-layer: rgba(201, 164, 92, 0.10) !important;
+  --ytmusic-guide-hover: rgba(138, 159, 203, 0.10) !important;
+  --ytmusic-ten-percent-layer: rgba(138, 159, 203, 0.10) !important;
   --ytmusic-text-primary: var(--gh-text) !important;
   --ytmusic-text-secondary: var(--gh-subtext0) !important;
   --ytmusic-text-disabled: var(--gh-overlay0) !important;
@@ -1964,7 +1964,7 @@ html:not(.style-scope), ytmusic-app {
   --yt-spec-raised-background: var(--gh-surface0) !important;
   --yt-spec-text-primary: var(--gh-text) !important;
   --yt-spec-text-secondary: var(--gh-subtext0) !important;
-  --yt-spec-10-percent-layer: rgba(201, 164, 92, 0.10) !important;
+  --yt-spec-10-percent-layer: rgba(138, 159, 203, 0.10) !important;
   --yt-spec-call-to-action: var(--gh-accent) !important;
   /* Pear's own menu bar (in-app-menu plugin) */
   --titlebar-background-color: var(--gh-mantle) !important;
@@ -1990,7 +1990,7 @@ ytmusic-guide-entry-renderer:not([is-primary]) .subtitle.ytmusic-guide-entry-ren
   color: var(--gh-subtext0) !important;
 }
 ytmusic-guide-entry-renderer tp-yt-paper-item:hover {
-  background-color: rgba(201, 164, 92, 0.10) !important;
+  background-color: rgba(138, 159, 203, 0.10) !important;
 }
 ytmusic-guide-entry-renderer[active] tp-yt-paper-item.ytmusic-guide-entry-renderer {
   background-color: var(--gh-surface1) !important;
@@ -2023,15 +2023,15 @@ ytmusic-player-bar {
   background-color: var(--gh-surface2) !important;
 }
 .ytSpecButtonShapeNextFilled.ytSpecButtonShapeNextMono {
-  background-color: #8e2a30 !important;
-  color: #f2e8d2 !important;
+  background-color: #7c2e2a !important;
+  color: #f4ecd4 !important;
 }
 .ytSpecButtonShapeNextOutline.ytSpecButtonShapeNextMono {
   color: var(--gh-text) !important;
   border-color: var(--gh-surface2) !important;
 }
 .ytSpecTouchFeedbackShapeFill {
-  background-color: rgba(201, 164, 92, 0.10) !important;
+  background-color: rgba(138, 159, 203, 0.10) !important;
 }
 
 /* Popups and menus: GitHub's overlay colour with a border. */
@@ -2058,14 +2058,14 @@ nav[data-ytmd-main-panel] {
 }
 nav[data-ytmd-main-panel] li:hover,
 nav[data-ytmd-main-panel] button:hover {
-  background-color: rgba(201, 164, 92, 0.10) !important;
+  background-color: rgba(138, 159, 203, 0.10) !important;
 }
 ul[data-ytmd-sub-panel] {
   background-color: var(--gh-surface0) !important;
   backdrop-filter: none !important;
   border: 1px solid var(--gh-surface2) !important;
   border-radius: 6px !important;
-  box-shadow: 0 8px 24px rgba(10, 8, 7, 0.85) !important;
+  box-shadow: 0 8px 24px rgba(5, 7, 14, 0.85) !important;
   color: var(--gh-text) !important;
 }
 ul[data-ytmd-sub-panel] li,
@@ -2073,10 +2073,10 @@ ul[data-ytmd-sub-panel] li span {
   color: var(--gh-text) !important;
 }
 ul[data-ytmd-sub-panel] li:hover {
-  background-color: rgba(201, 164, 92, 0.10) !important;
+  background-color: rgba(138, 159, 203, 0.10) !important;
 }
 ul[data-ytmd-sub-panel] li[data-selected="true"] {
-  background-color: rgba(201, 164, 92, 0.18) !important;
+  background-color: rgba(138, 159, 203, 0.18) !important;
 }
 
 /* ===================== Cozette font ===================== */

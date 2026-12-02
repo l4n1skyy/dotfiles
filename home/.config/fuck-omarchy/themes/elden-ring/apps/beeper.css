@@ -1,0 +1,10 @@
+/* Elden Ring: sent bubbles in dark bronze, gold outlines, parchment text on top. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background-message-bubble-sent: #263150 !important;
+    --color-message-bubble-outgoing: #263150 !important;
+    --color-text-on-accent: #f4ecd4 !important;
+    --color-outline: #3d4a6e !important;
+    --color-gradient: linear-gradient(190deg, #232d48 0%, #46557c 100%) !important;
+  }
+}

@@ -1126,9 +1126,14 @@ Item {
       inset: number("inset", 1, 0, 4),
       insetY: number("inset-y", 1, 0, 4),
       pad: number("pad", 0, 0, 8),
+      // group = bar: art pixels kept clear at each end of the bar (default pad)
+      startPad: number("start-pad", number("pad", 0, 0, 8), 0, 64),
+      endPad: number("end-pad", number("pad", 0, 0, 8), 0, 64),
       fill: fill[0],
       outline: outline[0],
       accent: colours("accent")[0] || null,
+      // a picture in the theme's apps/ for a top bar with group = bar
+      art: values["art"] && /^[\w-]+\.png$/.test(values["art"][0]) ? values["art"][0] : "",
       studs: colours("studs"),
       group: values["group"] || [],
       groupGap: number("group-gap", 0, 0, 8),
@@ -1364,6 +1369,8 @@ Item {
       visible: root.tileWholeBar && drawn
       look: root.tileLook
       seed: "bar"
+      art: root.tileWholeBar && root.position === "top" && root.tileLook.art
+        ? "file://" + Commons.Colors.currentThemePath + "/apps/" + root.tileLook.art : ""
     }
 
     // The pixel font's capitals ride a little high in their line box, so on a
@@ -1834,8 +1841,8 @@ Item {
     readonly property bool grouped: root.tiled && region !== "" && root.tileLook.group.indexOf(region) !== -1
     readonly property real groupPad: grouped ? (root.tileLook.pad + root.tileLook.inset) * root.tileLook.pixel : 0
     // On a whole-bar tile, room between the outer sections and the tile's ends.
-    readonly property real startPad: groupPad + (root.tileWholeBar && region === "left" ? root.tileLook.pad * root.tileLook.pixel : 0)
-    readonly property real endPad: groupPad + (root.tileWholeBar && region === "right" ? root.tileLook.pad * root.tileLook.pixel : 0)
+    readonly property real startPad: groupPad + (root.tileWholeBar && region === "left" ? root.tileLook.startPad * root.tileLook.pixel : 0)
+    readonly property real endPad: groupPad + (root.tileWholeBar && region === "right" ? root.tileLook.endPad * root.tileLook.pixel : 0)
 
     visible: entries.length > 0
     // A hidden list must not build its modules. The center section declares

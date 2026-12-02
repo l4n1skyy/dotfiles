@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Makes this theme's boot/login/lock pictures from solitude-custom's (same shapes, new colours).
+"""Makes this theme's boot/login/lock pictures from the everyday ones in theme-defaults (same shapes, new colours).
 Run from anywhere: python3 make.py. The limine.png is the 14-face wallpaper, darkened."""
 import os
 import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "../../solitude-custom/boot")
+SRC = os.path.join(HERE, "../../../theme-defaults/boot")
 WALL = os.path.join(HERE, "../backgrounds/14-face.jpg")
 
 GOLD, GOLD_LIGHT, BLOOD, BLOOD_DIM, RED, SURFACE = "#c9a45c", "#e3c27e", "#c4363f", "#5c1d22", "#e0525a", "#2a211d"

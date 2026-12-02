@@ -1,0 +1,6 @@
+# Group bar tabs, pixel rows top -> bottom (sync-groupbar-active-color spreads them
+# over the bar's screen rows). Vermilion lacquer for the shown window, steel for the rest.
+active=f4a08c e8604a c8402f 8c2c22 4a1712
+inactive=878c96 5c626f 444956 2f333d 1b1d24
+locked_active=f0d194 cfa15a 977238 6b573a 2f2a1c
+locked_inactive=a29c94 727884 505663 353945 1b1d24

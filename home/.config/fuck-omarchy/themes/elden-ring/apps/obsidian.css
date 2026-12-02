@@ -1,0 +1,67 @@
+/* Elden Ring colours for the Catppuccin theme: its --ctp-* palette swapped for night navy,
+ * parchment text, Erdtree gold and gold. Only on while the fuck-omarchy theme is "elden-ring". */
+body.theme-dark.theme-dark {
+  --ctp-rosewater: 232, 223, 198;
+  --ctp-flamingo: 214, 166, 140;
+  --ctp-pink: 176, 147, 208;
+  --ctp-mauve: 157, 130, 192;
+  --ctp-red: 207, 90, 76;
+  --ctp-maroon: 168, 64, 58;
+  --ctp-peach: 204, 122, 60;
+  --ctp-yellow: 232, 204, 126;
+  --ctp-green: 146, 174, 126;
+  --ctp-teal: 134, 188, 188;
+  --ctp-sky: 132, 164, 228;
+  --ctp-sapphire: 108, 142, 212;
+  --ctp-blue: 132, 164, 228;
+  --ctp-lavender: 138, 159, 203;
+  --ctp-text: 221, 211, 184;
+  --ctp-subtext1: 197, 187, 162;
+  --ctp-subtext0: 172, 164, 144;
+  --ctp-overlay2: 142, 136, 122;
+  --ctp-overlay1: 131, 125, 112;
+  --ctp-overlay0: 80, 86, 112;
+  --ctp-surface2: 56, 63, 88;
+  --ctp-surface1: 42, 48, 70;
+  --ctp-surface0: 28, 34, 54;
+  --ctp-base: 13, 17, 32;
+  --ctp-mantle: 9, 12, 23;
+  --ctp-crust: 5, 7, 14;
+  --hex-rosewater: #e8dfc6;
+  --hex-flamingo: #d6a68c;
+  --hex-pink: #b093d0;
+  --hex-mauve: #9d82c0;
+  --hex-red: #cf5a4c;
+  --hex-maroon: #a8403a;
+  --hex-peach: #cc7a3c;
+  --hex-yellow: #e8cc7e;
+  --hex-green: #92ae7e;
+  --hex-teal: #86bcbc;
+  --hex-sky: #84a4e4;
+  --hex-sapphire: #6c8ed4;
+  --hex-blue: #84a4e4;
+  --hex-lavender: #8a9fcb;
+  --ctp-accent: 169, 187, 224; /* #a9bbe0, Erdtree gold */
+}
+
+/* The dataviewjs views (Today, This Week, Index, Favourites, Todoist) read these;
+   without them they keep their own purple. */
+body {
+  --skyy-dash-border: #8a9fcb;
+  --skyy-dash-title: #e8cc7e;
+  --skyy-dash-date: #84a4e4;
+  --skyy-dash-muted: #837d70;
+  --skyy-dash-event: #84a4e4;
+  --skyy-dash-soft: #ddd3b8;
+  --skyy-dash-time: #aca490;
+  --skyy-dash-pill: #aca490;
+  --skyy-dash-button: #a9bbe0;
+  --skyy-dash-hover: #f4ecd4;
+  --skyy-dash-text: #ddd3b8;
+  --skyy-dash-todo-today: #92ae7e;
+  --skyy-dash-todo-tasks: #86bcbc;
+  --skyy-dash-todo-uni: #cc7a3c;
+  --skyy-dash-todo-42kl: #b093d0;
+  --skyy-dash-todo-scholarfisch: #cf5a4c;
+  --skyy-dash-todo-linux: #84a4e4;
+}

@@ -1,0 +1,6 @@
+# Group bar tabs, pixel rows top -> bottom (sync-groupbar-active-color spreads them
+# over the bar's screen rows). Moonlit blue for the shown window, night blue for the rest.
+active=dde6f8 a9bbe0 8a9fcb 5c6f9c 232d48
+inactive=8e887a 505670 383f58 2a3046 161b2c
+locked_active=f8ecc2 e8cc7e c9a655 96793a 4a3b1c
+locked_inactive=aca490 837d70 565a6e 2a3046 161b2c

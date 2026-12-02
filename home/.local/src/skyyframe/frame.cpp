@@ -27,6 +27,7 @@
 using namespace Hyprutils::Memory;
 using namespace Render::GL;
 #include "globals.hpp"
+#include "smooth.hpp"
 
 static std::set<CSkyyFrame*> g_frames;
 
@@ -67,6 +68,10 @@ struct SLook {
     std::vector<uint32_t> ramp;
     uint32_t              outline = 0x0a0807;
     int                   rows    = 5;
+    bool                  smooth  = false;
+    bool                  blade   = false;
+    bool                  flip    = false; // blade point at the left end
+    uint32_t              rune    = 0;
     double                px      = 3; // screen px per art pixel
     int                   W = 0, H = 0;
     int64_t               seed = 0;
@@ -130,7 +135,8 @@ static SP<Render::ITexture> makeStrip(const SLook& L, int x0, int y0, int w, int
     for (int y = 0; y < h; ++y) {
         auto* row = reinterpret_cast<uint32_t*>(data + (size_t)y * stride);
         for (int x = 0; x < w; ++x) {
-            const int64_t c = colourAt(L, x0 + x, y0 + y);
+            const int64_t c = L.smooth ? smooth::colourAt(L.ramp, L.outline, L.W, L.H, (int)std::lround(L.px * L.rows), L.seed, x0 + x, y0 + y) :
+                                         colourAt(L, x0 + x, y0 + y);
             row[x]          = c < 0 ? 0u : (0xFF000000u | (uint32_t)c);
         }
     }
@@ -183,7 +189,7 @@ static SP<Render::ITexture> makeTab(const SLook& L) {
     for (int y = 0; y < L.H; ++y) {
         auto* row = reinterpret_cast<uint32_t*>(data + (size_t)y * stride);
         for (int x = 0; x < L.W; ++x) {
-            const int64_t c = tabColourAt(L, x, y);
+            const int64_t c = L.blade ? smooth::bladeColourAt(L.ramp, L.outline, L.rune, L.W, L.H, L.seed, L.flip ? L.W - 1 - x : x, y) : tabColourAt(L, x, y);
             row[x]          = c < 0 ? 0u : (0xFF000000u | (uint32_t)c);
         }
     }
@@ -275,6 +281,7 @@ void CSkyyFrame::rebuild(int w, int h, int t, bool active) {
     L.W       = w;
     L.H       = h;
     L.seed    = vars.seed->value();
+    L.smooth  = vars.smooth->value();
 
     m_tex[0] = makeStrip(L, 0, 0, w, t);             // top
     m_tex[1] = makeStrip(L, 0, h - t, w, t);         // bottom
@@ -313,7 +320,7 @@ void CSkyyFrame::drawPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor, cons
 
     const bool        active = Desktop::focusState()->window() == PWINDOW;
     const std::string key    = std::to_string(W) + "x" + std::to_string(H) + ":" + std::to_string(t) + ":" + (active ? "a" : "i") + ":" + vars.rampActive->value() + "|" +
-        vars.rampInactive->value() + "|" + vars.outline->value() + "|" + std::to_string(vars.seed->value());
+        vars.rampInactive->value() + "|" + vars.outline->value() + "|" + std::to_string(vars.seed->value()) + "|" + std::to_string(vars.smooth->value());
     if (key != m_key) {
         rebuild(W, H, t, active);
         m_key = key;
@@ -386,6 +393,7 @@ void CSkyyFrame::drawTabs(Render::CRenderContext& ctx, PHLMONITOR pMonitor, floa
 
     std::string key = std::to_string(N) + ":" + std::to_string(CUR) + ":" + std::to_string(H) + ":" + std::to_string(px) + ":" + vars.tabRampActive->value() + "|" +
         vars.tabRampInactive->value() + "|" + vars.outline->value() + "|" + std::to_string(vars.seed->value());
+    key += ":" + std::to_string(vars.tabBlade->value()) + vars.tabRuneActive->value() + "|" + vars.tabRuneInactive->value();
     for (auto& b : boxes)
         key += ":" + std::to_string((int)b.width);
 
@@ -398,6 +406,9 @@ void CSkyyFrame::drawTabs(Render::CRenderContext& ctx, PHLMONITOR pMonitor, floa
             L.ramp    = i == CUR ? parseRamp(vars.tabRampActive->value(), DEF_A) : parseRamp(vars.tabRampInactive->value(), DEF_I);
             L.outline = parseRamp(vars.outline->value() + " 000000", {0x0a0807, 0})[0];
             L.px      = px;
+            L.blade   = vars.tabBlade->value();
+            L.flip    = i % 2 == 1; // points meet points, flat ends meet flat ends
+            L.rune    = parseRamp((i == CUR ? vars.tabRuneActive->value() : vars.tabRuneInactive->value()) + " 000000", {0x2a2314, 0})[0];
             L.W       = (int)boxes[i].width;
             L.H       = (int)boxes[i].height;
             L.seed    = vars.seed->value() + (int64_t)i * 31;

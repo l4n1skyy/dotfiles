@@ -1,0 +1,38 @@
+# Elden Ring: the game's own colours. Night-sky navy, parchment menu text, moonlit
+# blue accent, a little Erdtree gold, and the HUD bars' blood red, stamina green and FP blue; flame, Ranni's violet.
+mode = "dark"
+
+accent = "#8a9fcb"
+selection = "#2f3048"
+muted = "#565a6e"
+
+background = "#0d1120"
+dark_background = "#090c17"
+darker_background = "#05070e"
+lighter_background = "#161b2c"
+
+foreground = "#ddd3b8"
+dark_foreground = "#837d70"
+light_foreground = "#e8dfc6"
+bright_foreground = "#f4ecd4"
+
+hyprland_active_border = "rgba(5577c0ee) rgba(1c2a55ee)"
+hyprland_inactive_border = "rgba(2e3552aa)"
+active_border_color = "#8a9fcb"
+active_tab_background = "#3d4a6e"
+
+red = "#a8403a"
+yellow = "#c9a655"
+orange = "#cc7a3c"
+green = "#6f8f62"
+cyan = "#5e9c9c"
+blue = "#5577c0"
+magenta = "#8a6fae"
+brown = "#7a5f3c"
+
+bright_red = "#cf5a4c"
+bright_yellow = "#e8cc7e"
+bright_green = "#92ae7e"
+bright_cyan = "#86bcbc"
+bright_blue = "#84a4e4"
+bright_magenta = "#b093d0"

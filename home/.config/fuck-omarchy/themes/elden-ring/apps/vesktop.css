@@ -1,0 +1,32 @@
+/* Elden Ring colours on top of system24 (QuickCSS loads after the theme, so these win). */
+:root {
+  --text-0: #0d1120;
+  --text-1: #f4ecd4;
+  --text-2: #e8dfc6;
+  --text-3: #ddd3b8;
+  --text-4: #aca490;
+  --text-5: #505670;
+
+  --bg-1: #2f3048;
+  --bg-2: #1c2236;
+  --bg-3: #111524;
+  --bg-4: #0d1120;
+  --hover: rgb(138 159 203 / 0.08);
+  --active: rgb(138 159 203 / 0.16);
+  --active-2: rgb(138 159 203 / 0.24);
+
+  --accent-1: #c3d0ec;
+  --accent-2: #a9bbe0;
+  --accent-3: #8a9fcb;
+  --accent-4: #768bb8;
+  --accent-5: #5c6f9c;
+  --accent-new: #cf5a4c;
+  --border-hover: #8a9fcb;
+  --label-color: #aca490;
+
+  --red-1: #df7264; --red-2: #cf5a4c; --red-3: #a8403a; --red-4: #9c3a35; --red-5: #7c2e2a;
+  --green-1: #a9c295; --green-2: #92ae7e; --green-3: #6f8f62; --green-4: #5d7c52; --green-5: #4c6743;
+  --blue-1: #a3bcee; --blue-2: #84a4e4; --blue-3: #6c8ed4; --blue-4: #5577c0; --blue-5: #4461a0;
+  --yellow-1: #f3dfa2; --yellow-2: #e8cc7e; --yellow-3: #c9a655; --yellow-4: #ac8c46; --yellow-5: #96793a;
+  --purple-1: #c6ade0; --purple-2: #b093d0; --purple-3: #8a6fae; --purple-4: #745c94; --purple-5: #5d4978;
+}
