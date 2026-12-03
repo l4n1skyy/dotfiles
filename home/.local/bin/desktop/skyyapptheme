@@ -1,7 +1,7 @@
 #!/bin/bash
 # skyyapptheme: per-theme looks for what the fuck-omarchy theme doesn't reach
-# (Vesktop, Beeper, Pear Desktop, Obsidian, skyydb, and the boot/login/lock
-# screens). Run by the theme-set hook
+# (Vesktop, Beeper, Pear Desktop, Obsidian, skyydb, Google Calendar and Todoist,
+# and the boot/login/lock screens). Run by the theme-set hook
 # (~/.config/fuck-omarchy/hooks/theme-set.d/skyy-app-themes) on every theme switch.
 #
 # A theme can ship any of these in ~/.config/fuck-omarchy/themes/<theme>/apps/:
@@ -13,6 +13,8 @@
 #   skyydb.json   colours for skyydb, copied to ~/.config/skyydb/palette.json
 #                 (none = made from colors.toml); skyydb-logo.png its top-bar
 #                 logo (none = skyydb's own, shaded in the theme's colours)
+#   skin.css      extra rules for Google Calendar and Todoist, after the colours
+#                 (those are skyydb's, so follow every theme)
 #   gnome-accent  GTK/libadwaita accent colour name (blue, red, ...)
 #   zen.json      colours for every Zen workspace (see skyyzentheme)
 #   fetch-logo.txt  the logo of fetch (~/.local/bin/fetch), ~/.config/fetch/logo.txt
@@ -46,6 +48,7 @@
 #                           memory). skyyytmusic runs this before it starts Pear.
 # skyyapptheme zen          only Zen (waits in the background while it runs)
 # skyyapptheme skyydb       only skyydb
+# skyyapptheme skin         only Google Calendar and Todoist
 
 theme="$HOME/.local/state/fuck-omarchy/current/theme/apps"
 default="$HOME/.config/fuck-omarchy/theme-defaults/apps"
@@ -199,6 +202,31 @@ skyydb_look() {
   rm -f "$logo"
 }
 
+# Google Calendar and Todoist: skyyskin, my Chromium extension (loaded by
+# chromium-flags.conf), re-reads palette.css every few seconds. It is dressed
+# like skyydb, so it takes skyydb's colours, under the same names skyydb uses
+# for them (see skyydb's plugins/app.py).
+skin_look() {
+  local dir="$HOME/.local/share/skyyskin" extra
+  [[ -d $dir ]] || return 0
+  extra=$(pick skin.css)
+  {
+    if [[ -f $skyydb_palette ]]; then
+      jq -r '":root {",
+        "  --sk-bg: \(.base); --sk-surface: \(.mantle); --sk-surface-2: \(.surface0); --sk-deep: \(.crust);",
+        "  --sk-border: \(.surface0); --sk-surface-3: \(.surface1); --sk-axis: \(.surface2);",
+        "  --sk-text: \(.text); --sk-soft: \(.subtext0); --sk-muted: \(.overlay2);",
+        "  --sk-accent: \(.mauve); --sk-on-accent: \(.crust);",
+        "  --sk-red: \(.red); --sk-orange: \(.peach); --sk-yellow: \(.yellow); --sk-green: \(.green);",
+        "  --sk-cyan: \(.teal); --sk-blue: \(.blue); --sk-magenta: \(.pink);",
+        "}"' "$skyydb_palette"
+    else
+      cat "$dir/palette.default.css"
+    fi
+    if [[ -n $extra ]]; then cat "$extra"; fi
+  } | write_in_place "$dir/palette.css"
+}
+
 apply() {
   local src vault accent
 
@@ -255,6 +283,7 @@ apply() {
   fi
 
   skyydb_look
+  skin_look
 
   # Obsidian: a snippet in every vault, switched on in appearance.json
   src=$(pick obsidian.css)
@@ -279,6 +308,7 @@ case ${1:-} in
   boot) boot ;;
   zen) zen ;;
   skyydb) skyydb_look ;;
+  skin) skin_look ;;
   "") apply; zen; boot ;;
-  *) echo "usage: skyyapptheme [boot|pear-config|zen|skyydb]" >&2; exit 1 ;;
+  *) echo "usage: skyyapptheme [boot|pear-config|zen|skyydb|skin]" >&2; exit 1 ;;
 esac

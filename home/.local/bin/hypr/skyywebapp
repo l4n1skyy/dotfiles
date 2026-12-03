@@ -1,0 +1,41 @@
+#!/bin/bash
+# skyywebapp: open one of workspace 9's web apps at login (see layout.conf).
+#
+#   skyywebapp todoist | calendar
+#
+# Todoist goes first and Calendar waits for its window. Both are Chromium app
+# windows, and when two cold starts run at the same moment one of them hands its
+# address to a browser that isn't ready yet: Calendar then never opened.
+
+todoist_class=chrome-app.todoist.com__app-Default
+calendar_class=chrome-calendar.google.com__-Default
+
+case ${1:-} in
+  todoist) class=$todoist_class url=https://app.todoist.com/app ;;
+  calendar) class=$calendar_class url=https://calendar.google.com ;;
+  *) echo "usage: skyywebapp todoist|calendar" >&2; exit 1 ;;
+esac
+
+is_open() { hyprctl clients -j 2>/dev/null | jq -e --arg c "$1" 'any(.[]; .class == $c)' >/dev/null 2>&1; }
+
+# wait_for CLASS SECONDS
+wait_for() {
+  local i
+  for ((i = 0; i < $2 * 4; i++)); do
+    is_open "$1" && return
+    sleep 0.25
+  done
+  return 1
+}
+
+is_open "$class" && exit 0
+
+if [[ $1 == calendar ]] && wait_for "$todoist_class" 20; then
+  sleep 1
+fi
+
+for _ in 1 2; do # once more if no window turned up
+  fuck-omarchy-launch-webapp "$url" >/dev/null 2>&1 &
+  wait_for "$class" 15 && exit 0
+done
+exit 1

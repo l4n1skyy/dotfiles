@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "skyyskin",
+  "version": "1.0",
+  "description": "Trimmed Google Calendar and Todoist, styled in the desktop theme's colours",
+  "content_scripts": [
+    {
+      "matches": ["https://calendar.google.com/*", "https://app.todoist.com/*"],
+      "js": ["skin.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["palette.css", "pixel.css", "calendar.css", "todoist.css"],
+      "matches": ["https://calendar.google.com/*", "https://app.todoist.com/*"]
+    }
+  ]
+}
